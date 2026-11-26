@@ -1265,3 +1265,45 @@ html.mpage .body.memo{padding-bottom:100vh}
 .mbody.ed h3.fold[data-lv="h2"]{font-size:1.12em}
 .mbody.ed h3.fold[data-lv="h4"]{font-size:1em}
 .mbody.ed h3.fold[data-lv="p"]{font-family:var(--serif);font-weight:400;color:var(--ink)}
+/* ---------- 2단계 쓰기 화면 (0.9.25): 키보드 위 한 줄 도구 + ⋯ 패널 ---------- */
+.screen.edscr .body.edit{padding-bottom:0;gap:6px}
+.screen.edscr .ettl .ttl{padding:6px 10px;font-size:16px;min-height:0;height:38px}
+.screen.edscr .pvb{height:38px;width:40px}
+.screen.edscr .pvb svg.i{width:20px;height:20px}
+.ecrow{display:flex;gap:6px;align-items:stretch}
+.ecrow>#ec{flex:1;min-width:0}
+.screen.edscr .ecat{min-height:36px;padding:3px 10px}
+.ekbd{flex:none;display:flex;align-items:center;gap:4px;padding:0 10px;border:1px solid var(--tabofflin,var(--line));border-radius:10px;background:var(--taboffbg);color:var(--tabofffg);font-family:var(--sans);font-size:13px;font-weight:700;white-space:nowrap}
+.ekbd svg.i{width:20px;height:20px}
+.ekbd.on{background:var(--tabon);border-color:var(--tabon);color:#fff}
+.etb.ekb{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0 calc(-1 * var(--padx));padding:3px 4px calc(3px + var(--safe-b));border-top:1px solid var(--line);background:var(--page)}
+.etb.epn{flex:none;gap:3px;margin:0 calc(-1 * var(--padx));padding:6px 6px 4px;border-top:1px solid var(--line);background:#fbf8f3}
+.epr{display:flex;align-items:center;gap:2px}
+.epl{flex:none;width:30px;font-family:var(--sans);font-size:11px;font-weight:700;color:var(--muted);text-align:center;letter-spacing:-.04em}
+.epg{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.etb button.on{background:var(--sand-bg);box-shadow:inset 0 -3px 0 var(--sand-ic)}
+.etb .tg.more{font-size:24px;letter-spacing:-.05em;line-height:.6}
+.etb .tg.fca{text-decoration:underline;text-decoration-color:#b03a2e;text-decoration-thickness:3px;text-underline-offset:2px}
+.uipop.edpop{max-width:calc(100vw - 16px)}
+.uipop .srow.lvrow{text-align:left}
+.uipop .lv-h2{font-weight:700;font-size:1.12em}.uipop .lv-h3{font-weight:700;font-size:1.04em}.uipop .lv-h4{font-weight:700}.uipop .lv-b2{font-size:.86em}
+.fcrow{display:flex;gap:4px}
+.fcb{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 6px;border-radius:8px;font-size:12px;color:var(--ink)}
+.fcb i{width:22px;height:22px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.12)}
+.fcb.on{background:var(--sand-bg);font-weight:700}
+.pprow{display:flex;align-items:center;gap:8px}
+.pprow span{width:62px;font-size:13.5px;color:var(--muted)}
+.pprow b{min-width:78px;text-align:center;font-size:14px}
+.pprow button{width:40px;height:34px;border-radius:8px;background:var(--taboffbg);color:var(--tabofffg);font-size:15px}
+.ppnote{font-size:11.5px;color:var(--muted)}
+.uipop .gpb .rrow{display:flex;align-items:center;gap:8px;margin:2px 0}
+.uipop .gpb .rlab{width:52px;font-size:13px;color:var(--muted)}
+.uipop .gpb .rseg{display:flex;gap:4px}
+.uipop .gpb .rseg button{padding:6px 10px;border-radius:8px;background:var(--taboffbg);color:var(--tabofffg);font-size:13px}
+.uipop .gpb .rseg button.on{background:var(--tabon);color:#fff}
+/* 본문 2(각주용 작은 글) */
+.memo .mbody p.b2{font-size:.86em;line-height:calc(var(--lh) - .15);color:#4a4f57}
+/* 문단 전체 들여쓰기(글자 단위): 쓰기 화면에서 왼쪽 세로줄로 표시 */
+.mbody.ed [style*="padding-left"]{box-shadow:inset 3px 0 0 #dccbb2}
+/* 한글 단어 잘림 허용 끔(메모마다) */
+.memo .mbody.wkeep p,.memo .mbody.wkeep li{word-break:keep-all}

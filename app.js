@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.24';
+const VERSION = '0.9.25';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -270,7 +270,7 @@ function uiPicker(btn) {
 /* ---------- 뒤로 가기: 한 단계씩, 판은 먼저 닫고, 홈에서는 두 번 눌러야 닫힘 ---------- */
 let lastBack = 0, OV = null, OV_SKIP = 0, LEAVE_GUARD = null;
 document.addEventListener('pointerdown', e => { // 판 바깥을 누르면 닫힘 (여는 단추는 스스로 열고 닫음)
-  if (!OV || OV.el.id !== 'uipop' || OV.el.contains(e.target) || e.target.closest('[data-act="ui"],[data-act="sort"],[data-cmd="font"]')) return;
+  if (!OV || OV.el.id !== 'uipop' || OV.el.contains(e.target) || e.target.closest('[data-act="ui"],[data-act="sort"],[data-cmd]')) return;
   closeOverlay();
 }, true);
 function openOverlay(el, onClose) { // 판(메뉴·선택 판)을 열 때 뒤로 가기 한 칸을 끼워 둠
@@ -919,7 +919,7 @@ function keepVisible(rect) { // 고른 글이 메뉴에 가리지 않게: 위쪽
 let ovJustClosed = 0;
 function onDocDown(e) {
   if (sheetOpen() && !e.target.closest('#sheet,#modal')) { const f = $('#sheet')._apply; $('#sheet')._apply = null; hideSheet(); ovJustClosed = Date.now(); f && f(); }
-  if (OV && (OV.el.id === 'rpanel' || OV.el.id === 'uipop') && !OV.el.contains(e.target) && !e.target.closest('[data-act=ui],[data-act=sort],[data-cmd=font],[data-cmd=align],[data-cmd=indent]')) { closeOverlay(); ovJustClosed = Date.now(); }
+  if (OV && (OV.el.id === 'rpanel' || OV.el.id === 'uipop') && !OV.el.contains(e.target) && !e.target.closest('[data-act=ui],[data-act=sort],[data-cmd]')) { closeOverlay(); ovJustClosed = Date.now(); }
   if (MM_HELD && !e.target.closest('#mmenu')) hideMemoMenu();
 }
 function offsetIn(t, node, off) { const r = document.createRange(); r.setStart(t, 0); r.setEnd(node, off); return r.toString().length; }
@@ -1377,7 +1377,7 @@ async function vMemo(id) {
       <h1>${esc(m.title || '(제목 없음)')}</h1>
       ${memoHeadHTML(m)}
       ${hasOrig && !onlyOrig ? `<div class="seg" id="ov"><button data-v="t" class="on">폰으로 보기</button><button data-v="o">원본 보기</button></div>` : ''}
-      <div class="mbody ${ST.mind && ST.mind[m.id] === false ? 'noind' : ''}" id="mb">${onlyOrig ? m.orig : htmlOf(m)}</div>
+      <div class="mbody ${ST.mind && ST.mind[m.id] === false ? 'noind' : ''}${ST.mwb && ST.mwb[m.id] === false ? ' wkeep' : ''}" id="mb">${onlyOrig ? m.orig : htmlOf(m)}</div>
       <div class="funread" id="fun" hidden></div>
       <div class="row" style="justify-content:center;gap:10px;margin-top:8px">
         <button class="quiet" data-go="#/edit/${m.id}">${icon('pen')}수정</button><button class="quiet" id="mcopy">${icon('copy')}복사</button><button class="quiet" id="mshare">${icon('share')}공유</button>
@@ -1565,20 +1565,19 @@ async function vEdit(id, at) {
   if (isNew && at) { const [pid, v] = at.split(':'), day = pid.split('-p')[0], d = D.days[day], p = d.pp[+pid.split('-p')[1] - 1]; anchors = [{ day, v: +v, ref: `${p.abbr} ${p.ch}:${v}` }]; const xi = +pid.split('-p')[1] - d.p.length - 1; if (xi >= 0) anchors[0].x = xi; }
   const quote = isNew && anchors[0] ? (() => { const a = anchors[0], pid = at ? at.split(':')[0] : `${a.day}-p${findPidIdx(a.day, a.v)}`; const t = q || vtext(pid, a.v); return `<blockquote class="vquote">${esc(q ? `“${t}”` : t)}<br><small>${esc(a.ref)} (개역개정)</small></blockquote><p><br></p>`; })() : '';
   document.documentElement.classList.add('edlock');
+  const wb0 = !(ST.mwb && ST.mwb[m.id] === false); // 한글 단어 잘림 허용 (메모마다)
   $('#app').innerHTML = `<div class="screen edscr">${bar(isNew ? '새 메모' : '메모 수정', 'back', { save: true })}
     <div class="body memo edit">
       <div class="efix" id="efix"><div class="row ettl"><input class="field ttl" id="et" placeholder="제목" value="${esc(m.title)}"><button class="pvb" id="pvb" aria-label="미리보기">${icon('eye')}</button></div>
-      <div class="catline" id="ec"></div>
+      <div class="ecrow"><div class="catline" id="ec"></div><button class="ekbd" id="ekbd"></button></div>
       <div class="catline" id="ev" hidden></div><!-- 구절 연결: 3단계(개선 8·9)에서 대표/관련 구분·외부 참조와 함께 다시 보이기 -->
-      <div class="etb" id="tb">
-        <div class="er">${ETB([['h2', '<span class="hg2 big"></span>', '대제목'], ['h3', '<span class="hg2"></span>', '소제목'], ['align', icon('alignl'), '정렬'], ['indent', icon('indent'), '들여쓰기'], ['ul', icon('list'), '목록'], ['quote', icon('quote'), '인용'], ['hr', icon('hr'), '구분선'], ['kbd', '<span class="kbi">⌨</span>', '입력']])}</div>
-        <div class="er">${ETB([['bold', '<b class="tg">B</b>', '굵게'], ['under', '<u class="tg">U</u>', '밑줄'], ['hilite', icon('hl'), '형광펜'], ['font', '<b class="tg">T</b>', '글꼴'], ['clear', icon('er'), '서식 삭제'], ['img', icon('image'), '그림 삽입'], ['undo', icon('undo'), '실행 취소'], ['redo', icon('redo'), '재실행']])}</div>
-      </div>
       <div class="pvbar" id="pvbar" hidden><span class="lab">접을 부분을 드래그해 고르세요</span><button data-pf="on" disabled>${icon('chd')}접기</button><button data-pf="off" disabled>${icon('x')}접기 해제</button></div></div>
-      <div class="mbody ed" id="eb" contenteditable="true" data-ph="여기에 쓰거나, AI의 답을 복사해 붙여 넣으세요.">${isNew ? quote : m.html}</div>
-      <div class="small">AI 답을 붙여 넣으면 제목·굵게·인용·목록·표·그림을 최대한 그대로 살립니다. 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 접기는 미리보기에서 접을 부분을 드래그해 정합니다. 저장은 오른쪽 위 ✓입니다.</div><input type="file" id="eimg" accept="image/*" hidden>
+      <div class="mbody ed${wb0 ? '' : ' wkeep'}" id="eb" contenteditable="true" data-ph="여기에 쓰거나, AI의 답을 복사해 붙여 넣으세요.">${isNew ? quote : m.html}</div>
+      <div class="etb epn" id="epn" hidden>${ED_PANEL.map(([lab, arr]) => `<div class="epr"><span class="epl">${lab}</span><div class="epg">${ETB(arr)}</div></div>`).join('')}</div>
+      <div class="etb ekb" id="tb">${ETB([['undo', icon('undo'), '실행 취소'], ['hilite', icon('hl'), '하이라이트'], ['bold', '<b class="tg">B</b>', '진하게'], ['under', '<u class="tg">U</u>', '밑줄'], ['more', '<span class="tg more">⋯</span>', '더 보기']])}</div>
+      <input type="file" id="eimg" accept="image/*" hidden>
     </div></div>`;
-  const drawCats = () => { $('#ec').innerHTML = `<button class="ecat" id="ecp"><span class="ecl">분류</span><span class="ecv">${cats.length ? cats.map(c => `<span class="tag cat">${esc(c)}</span>`).join('') : '<span class="tag cat un">미분류</span>'}</span><span class="ecg">고르기 ›</span></button>`; $('#ecp').onclick = () => catPicker({ id: m.id, cats, builtin: false, _tmp: true }, null); };
+  const drawCats = () => { $('#ec').innerHTML = `<button class="ecat" id="ecp"><span class="ecl">분류</span><span class="ecv">${cats.length ? cats.map(c => `<span class="tag cat">${esc(c)}</span>`).join('') : '<span class="tag cat un">미분류</span>'}</span><span class="ecg">선택 ›</span></button>`; $('#ecp').onclick = () => catPicker({ id: m.id, cats, builtin: false, _tmp: true }, null); };
   drawCats();
   const drawVs = () => { const g = anchGroups(anchors); $('#ev').innerHTML = `<button class="ecat" id="evp"><span class="ecl">구절</span><span class="ecv">${g.length ? g.map((x, i) => `<span class="tag cat vt">${i ? '' : icon('flag')}${esc(vLab(x))}</span>`).join('') : '<span class="tag cat un">연결 없음</span>'}</span><span class="ecg">연결 ›</span></button>`; $('#evp').onclick = () => versePicker(anchors, () => $('#eb').innerText, A => { anchors = A; drawVs(); }); };
   drawVs();
@@ -1586,30 +1585,72 @@ async function vEdit(id, at) {
   const origSaveUM = saveUM;
   catPickerTemp = sel => { cats = sel; drawCats(); };
   const eb = $('#eb');
-  const kb = on => { eb.setAttribute('inputmode', on ? 'text' : 'none'); $('.body.edit').classList.toggle('kbon', on); const k = $('[data-cmd=kbd]'); if (k) k.classList.toggle('on', on); };
-  kb(isNew);
-  $('#tb').onmousedown = e => e.preventDefault();
-  $('#tb').onclick = e => {
-    const b = e.target.closest('[data-cmd]'); if (!b) return;
-    if (b.dataset.cmd === 'kbd') { const on = eb.getAttribute('inputmode') === 'none'; kb(on); eb.blur(); if (on) setTimeout(() => eb.focus(), 30); return; }
-    eb.focus();
-    const c = b.dataset.cmd, blk = () => { const r = getSelection().rangeCount && getSelection().getRangeAt(0); return r && eb.contains(r.startContainer) ? blockOf(eb, r.startContainer) : null; };
-    document.execCommand('styleWithCSS', false, c === 'hilite');
+  // 입력 상태: 켜져 있으면 본문을 누를 때 키보드가 뜸 / 끄면 키보드 없이 고르고 서식만
+  let typing = true, keepR = null;
+  const kb = on => { typing = on; eb.setAttribute('inputmode', on ? 'text' : 'none'); const k = $('#ekbd'); k.classList.toggle('on', on); k.innerHTML = `${icon('kbd')}<span>${on ? '입력 중' : '입력 끔'}</span>`; k.setAttribute('aria-label', on ? '입력 끄기 (키보드 닫기)' : '입력 켜기'); };
+  kb(true);
+  const saveR = () => { const s = getSelection(); keepR = s.rangeCount && eb.contains(s.anchorNode) ? s.getRangeAt(0).cloneRange() : keepR; };
+  const loadR = () => { if (!keepR) return; const s = getSelection(); s.removeAllRanges(); s.addRange(keepR); };
+  $('#ekbd').onmousedown = e => e.preventDefault();
+  $('#ekbd').onclick = () => {
+    saveR(); if (!$('#epn').hidden) { $('#epn').hidden = true; eb.setAttribute('inputmode', typing ? 'text' : 'none'); tbState(); if (typing) { eb.blur(); setTimeout(() => { eb.focus({ preventScroll: true }); loadR(); }, 30); return; } }
+    if (!typing) { kb(true); eb.blur(); setTimeout(() => { eb.focus({ preventScroll: true }); loadR(); }, 30); return; }
+    if (document.activeElement !== eb) { eb.focus({ preventScroll: true }); loadR(); return; }
+    kb(false); eb.blur(); setTimeout(() => { eb.focus({ preventScroll: true }); loadR(); }, 30);
+  };
+  ED_KEEP = () => keepCaret(eb);
+  const blocks = () => selBlocks(eb);
+  const tbState = () => { // 지금 서식 표시
+    const s = getSelection(); if (!s.rangeCount || !eb.contains(s.anchorNode)) return;
+    const on = (c, v) => $$(`[data-cmd="${c}"]`).forEach(x => x.classList.toggle('on', !!v));
+    on('bold', document.queryCommandState('bold')); on('under', document.queryCommandState('underline')); on('hilite', isHilite(s.anchorNode, eb));
+    on('wrap', !eb.classList.contains('wkeep')); on('more', !$('#epn').hidden);
+  };
+  ED_STATE = tbState; tbState();
+  const toolDown = e => { if (e.target.closest('button')) e.preventDefault(); };
+  $('#tb').onmousedown = toolDown; $('#epn').onmousedown = toolDown;
+  const POPS = new Set(['font', 'color', 'level', 'align', 'para', 'gap']);
+  const run = async b => {
+    const c = b.dataset.cmd;
+    if (!POPS.has(c) && OV && OV.el.id === 'uipop') closeOverlay();
+    if (c === 'more') { // ⋯ 패널은 키보드 자리에 뜸: 여는 동안 키보드를 닫고, 닫으면 입력 중일 때 다시 띄움
+      const pn = $('#epn'), open = pn.hidden, foc = document.activeElement === eb; saveR();
+      pn.hidden = !open; tbState();
+      if (typing) { eb.setAttribute('inputmode', open ? 'none' : 'text'); if (foc || !open) { eb.blur(); setTimeout(() => { eb.focus({ preventScroll: true }); loadR(); keepCaret(eb); }, 40); } }
+      setTimeout(() => keepCaret(eb), 80); return;
+    }
+    if (c === 'img') { $('#eimg').click(); return; }
+    if (c === 'wrap') { const k = eb.classList.toggle('wkeep'); toast(k ? '한글 단어 잘림 허용 끔' : '한글 단어 잘림 허용 켬'); tbState(); return; }
+    if (c === 'selall') { eb.focus({ preventScroll: true }); const r = document.createRange(); r.selectNodeContents(eb); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return; }
+    if (c === 'paste') { saveR(); return edPaste(eb, loadR); }
+    if (document.activeElement !== eb) { eb.focus({ preventScroll: true }); loadR(); }
+    const st = eb.scrollTop, bl = blocks();
+    document.execCommand('styleWithCSS', false, c === 'hilite' || c === 'color');
     if (c === 'bold') document.execCommand('bold');
     else if (c === 'under') document.execCommand('underline');
-    else if (c === 'hilite') document.execCommand('hiliteColor', false, '#fff1a8');
+    else if (c === 'hilite') { if (isHilite(getSelection().anchorNode, eb) && !getSelection().isCollapsed) document.execCommand('hiliteColor', false, 'transparent'); else document.execCommand('hiliteColor', false, '#fff1a8'); }
     else if (c === 'ul') document.execCommand('insertUnorderedList');
     else if (c === 'hr') document.execCommand('insertHorizontalRule');
     else if (c === 'undo' || c === 'redo') document.execCommand(c);
+    else if (c === 'cut' || c === 'copy') { if (getSelection().isCollapsed) toast(c === 'cut' ? '잘라 낼 글을 고르세요' : '복사할 글을 고르세요'); else { document.execCommand(c); toast(c === 'cut' ? '잘라 냈습니다' : '복사했습니다'); } }
     else if (c === 'clear') { document.execCommand('removeFormat'); document.execCommand('formatBlock', false, 'p'); }
-    else if (c === 'align') { const x = blk(); if (x && x !== eb) optPick(b, '정렬', [['', '양쪽 (기본)'], ['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']], x.style.textAlign || '', v => { x.style.textAlign = v; }); }
-    else if (c === 'indent') { const x = blk(); if (x && x !== eb) { const lv = x.classList.contains('ind3') ? 3 : x.classList.contains('ind2') ? 2 : x.classList.contains('ind') ? 1 : 0; optPick(b, `들여쓰기 · 지금 ${lv}단계`, [['+', '들여쓰기 (한 단계 안으로)'], ['-', '내어쓰기 (한 단계 밖으로)']], '', v => { const n = Math.max(0, Math.min(3, lv + (v === '+' ? 1 : -1))); x.classList.remove('ind', 'ind2', 'ind3'); if (n) x.classList.add(n === 1 ? 'ind' : 'ind' + n); toast(n ? `들여쓰기 ${n}단계` : '들여쓰기 없음'); }); } }
-    else if (c === 'quote') { const x = blk(); document.execCommand('formatBlock', false, x && x.tagName === 'BLOCKQUOTE' ? 'p' : 'blockquote'); }
-    else if (c === 'h2' || c === 'h3') { const x = blk(); document.execCommand('formatBlock', false, x && x.tagName === c.toUpperCase() ? 'p' : c); }
-    else if (c === 'img') $('#eimg').click();
-    else if (c === 'font') fontPick(b, f => { eb.focus(); document.execCommand('styleWithCSS', false, true); document.execCommand('fontName', false, f); });
+    else if (c === 'quote') { const x = bl[0]; document.execCommand('formatBlock', false, x && x.tagName === 'BLOCKQUOTE' ? 'p' : 'blockquote'); }
+    else if (c === 'font') fontPick(b, f => { document.execCommand('styleWithCSS', false, true); document.execCommand('fontName', false, f); }, curFont(eb));
+    else if (c === 'color') colorPick(b, eb);
+    else if (c === 'level') levelPick(b, eb);
+    else if (c === 'align') { const x = bl[0]; if (!x) return; const cur = x.style.textAlign || ''; edPop(b, `<div class="lab">정렬</div>${[['', '양쪽 (기본)'], ['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']].map(([v, t]) => `<button class="srow ${v === cur ? 'on' : ''}" data-ov="${v}">${v === cur ? '✓ ' : ''}${t}</button>`).join('')}`, p => $$('[data-ov]', p).forEach(o => o.onclick = () => { closeOverlay(); blocks().forEach(y => { y.style.textAlign = o.dataset.ov; if (!y.getAttribute('style')) y.removeAttribute('style'); }); })); }
+    else if (c === 'para') paraPick(b, eb);
+    else if (c === 'gap') gapPick(b);
+    if (!POPS.has(c)) { eb.scrollTop = st; keepCaret(eb); }
+    tbState();
   };
-  $('#eimg').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const url = await shrinkImg(f); eb.focus(); document.execCommand('insertHTML', false, `<p><img src="${url}" alt=""></p>`); };
+  $('#tb').onclick = $('#epn').onclick = e => { const b = e.target.closest('[data-cmd]'); if (b) run(b); };
+  $('#eimg').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const url = await shrinkImg(f); eb.focus(); loadR(); document.execCommand('insertHTML', false, `<p><img src="${url}" alt=""></p>`); };
+  eb.addEventListener('blur', saveR);
+  eb.addEventListener('click', () => { // 패널이 열린 채 본문을 톡 누르면: 패널을 닫고 키보드로 (글을 끌어 고를 때는 그대로)
+    const pn = $('#epn'); if (pn.hidden || !typing || !getSelection().isCollapsed) return;
+    pn.hidden = true; eb.setAttribute('inputmode', 'text'); saveR(); tbState(); eb.blur(); setTimeout(() => { eb.focus({ preventScroll: true }); loadR(); keepCaret(eb); }, 30);
+  });
   // 미리보기: 저장하지 않은 채 완성 모습으로, 위 줄에서 접기 정하기
   PV = false;
   { const ef = $('#efix'), bh = ($('.bar') || {}).offsetHeight || 50; if (ef) ef.style.top = bh + 'px'; }
@@ -1624,7 +1665,7 @@ async function vEdit(id, at) {
     getSelection().removeAllRanges(); pvFolds(eb); pvState();
   };
   eb.addEventListener('paste', e => { e.preventDefault(); handlePaste(e.clipboardData, eb); });
-  const snap0 = () => $('#et').value + '\u0001' + eb.innerHTML + '\u0001' + cats.join(',') + '\u0001' + JSON.stringify(anchors), first = snap0(), here = location.hash;
+  const snap0 = () => $('#et').value + '\u0001' + eb.innerHTML + '\u0001' + cats.join(',') + '\u0001' + JSON.stringify(anchors) + eb.classList.contains('wkeep'), first = snap0(), here = location.hash;
   LEAVE_GUARD = () => { // 저장 안 한 채 뒤로 가면 묻기
     if (!$('#eb') || snap0() === first) return false;
     history.pushState({ top: 1 }, '', here);
@@ -1641,6 +1682,7 @@ async function vEdit(id, at) {
     const title = smartQ($('#et').value.trim()) || (eb.innerText.trim().split('\n').find(x => x.trim() && !x.includes('(개역개정)')) || '').slice(0, 40);
     if (!html && !title) { toast('빈 메모는 저장하지 않습니다'); return; }
     Object.assign(m, { title, html, cats, anchors, ref: anchors[0] ? anchors[0].ref : '', updated: new Date().toISOString() }); m._k = null;
+    ST.mwb = ST.mwb || {}; if (eb.classList.contains('wkeep')) ST.mwb[m.id] = false; else delete ST.mwb[m.id]; save(); // 한글 단어 잘림 허용: 메모마다
     if (m._bi) { ST.mo = ST.mo || {}; ST.mo[m.id] = { title, html, cats, updated: m.updated }; if (JSON.stringify(anchors) !== JSON.stringify(m._bi.anchors || [])) Object.assign(ST.mo[m.id], { anchors, ref: anchors[0] ? anchors[0].ref : '' }); else if (ST.mo[m.id].anchors) delete ST.mo[m.id].anchors; save(); LEAVE_GUARD = null; allMemos(); indexMemos(); go(`#/memo/${m.id}`, true); return; } // 내장 메모: 휴대폰 안에 따로 저장
     if (isNew) UM.push(m);
     await origSaveUM(); LEAVE_GUARD = null;
@@ -1651,7 +1693,7 @@ async function vEdit(id, at) {
 let catPickerTemp = null, PV = false;
 function setPreview(on) {
   const eb = $('#eb'); if (!eb) return; PV = on;
-  $('#tb').hidden = on; $('#pvbar').hidden = !on;
+  $('#tb').hidden = on; $('#pvbar').hidden = !on; $('#ekbd').hidden = on; if (on) $('#epn').hidden = true;
   $('#pvb').innerHTML = icon(on ? 'pen' : 'eye'); $('#pvb').setAttribute('aria-label', on ? '쓰기로 돌아가기' : '미리보기');
   eb.contentEditable = on ? 'false' : 'true'; eb.classList.toggle('pv', on);
   if (on) { boxFolds(eb); pvFolds(eb); pvState(); } else { $$('.fx', eb).forEach(n => n.remove()); $$('.fbox', eb).forEach(x => x.classList.remove('open')); $$('.fbody', eb).forEach(x => x.hidden = false); }
@@ -1686,21 +1728,133 @@ function dropEmptyFolds(html) { // 빈 접기는 저장하지 않음 + 모두 �
   return d.innerHTML;
 }
 const FONT_CSS = { serif: 'var(--serif)', 'serif-light': '"BookSerifLight",serif', 'sans-kr': '"BookSans",sans-serif', 'sans-light': '"BookSansLight",sans-serif', sys: 'system-ui,sans-serif' };
-function optPick(btn, title, opts, cur, cb) { // 쓰기 도구의 고르는 작은 창 (정렬·들여쓰기)
-  const p = $('#uipop'); if (!p.hidden) { closeOverlay(); return; }
-  p.classList.remove('fromnav');
-  p.innerHTML = `${PX}<div class="lab">${esc(title)}</div>${opts.map(([v, t]) => `<button class="srow ${v === cur && cur !== null ? 'on' : ''}" data-ov="${v}">${v === cur ? '✓ ' : ''}${esc(t)}</button>`).join('')}`;
-  const r = btn.getBoundingClientRect(); p.style.top = (r.bottom + 6) + 'px';
-  openOverlay(p, () => { p.style.top = ''; });
-  $$('[data-ov]', p).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { closeOverlay(); cb(b.dataset.ov); }; });
+/* ---------- 쓰기 도구 (2단계: 키보드 위 한 줄 + ⋯ 패널) ---------- */
+const ED_PANEL = [
+  ['글자', [['font', '<b class="tg">T</b>', '글꼴'], ['color', '<span class="tg fca">A</span>', '글자색'], ['clear', icon('er'), '서식 제거']]],
+  ['문단', [['level', '<span class="hg2 big"></span>', '단계'], ['align', icon('alignl'), '정렬'], ['para', icon('indent'), '문단 모양'], ['gap', icon('lsp'), '간격'], ['wrap', icon('wrap'), '잘림 허용']]],
+  ['넣기', [['ul', icon('list'), '목록'], ['quote', icon('quote'), '인용'], ['hr', icon('hr'), '구분선'], ['img', icon('image'), '그림']]],
+  ['편집', [['cut', icon('cut'), '잘라내기'], ['copy', icon('copy'), '복사'], ['paste', icon('paste'), '붙여넣기'], ['selall', icon('selall'), '모두 선택'], ['redo', icon('redo'), '다시 실행']]]
+];
+// 글자색: 앱 색에 맞춘 다섯 가지 (기본 = 색 지우기)
+const FCOLORS = [['', '기본', 'var(--ink)'], ['#b03a2e', '빨강', '#b03a2e'], ['#2a5d9f', '파랑', '#2a5d9f'], ['#2e7d4f', '초록', '#2e7d4f'], ['#7a7f87', '회색', '#7a7f87']];
+const FC_RGB = new Set(['rgb(176, 58, 46)', 'rgb(42, 93, 159)', 'rgb(46, 125, 79)', 'rgb(122, 127, 135)']);
+// 제목·본문 단계: 제목 1·2·3 = h2·h3·h4, 본문 1 = p, 본문 2 = p.b2(각주용 작은 글)
+const LEVELS = [['h2', '제목 1'], ['h3', '제목 2'], ['h4', '제목 3'], ['p', '본문 1'], ['b2', '본문 2 (각주)']];
+let ED_KEEP = null, ED_STATE = null, EDPOP_OWNER = null;
+document.addEventListener('selectionchange', () => { if (ED_STATE && $('#eb')) ED_STATE(); });
+(window.visualViewport || window).addEventListener('resize', () => { if (ED_KEEP && $('#eb')) setTimeout(ED_KEEP, 60); }); // 키보드가 뜨면 커서가 보이게
+function keepCaret(eb) {
+  if (!eb || document.activeElement !== eb) return;
+  const s = getSelection(); if (!s.rangeCount || !eb.contains(s.focusNode)) return;
+  const r = document.createRange(); r.setStart(s.focusNode, s.focusOffset); r.collapse(true);
+  let rc = r.getBoundingClientRect(); if (!rc.height) { const n = s.focusNode.nodeType === 1 ? s.focusNode : s.focusNode.parentElement; rc = n.getBoundingClientRect(); }
+  const e = eb.getBoundingClientRect();
+  if (rc.bottom > e.bottom - 6) eb.scrollTop += rc.bottom - e.bottom + 28; else if (rc.top < e.top + 2) eb.scrollTop -= e.top - rc.top + 28;
 }
-function fontPick(btn, cb) {
-  const p = $('#uipop'); if (!p.hidden) { closeOverlay(); return; }
-  p.classList.remove('fromnav');
-  p.innerHTML = `${PX}<div class="lab">글꼴</div>${FONTS.map(([v, t]) => `<button class="srow" data-ff="${v}" style="font-family:${FONT_CSS[v]}">${t}</button>`).join('')}`;
-  const r = btn.getBoundingClientRect(); p.style.top = (r.bottom + 6) + 'px';
-  openOverlay(p, () => { p.style.top = ''; });
-  $$('[data-ff]', p).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { closeOverlay(); cb(FONT_CSS[b.dataset.ff].replace('var(--serif)', getComputedStyle(document.body).getPropertyValue('--serif').trim() || 'serif')); }; });
+const BLK = 'p,h1,h2,h3,h4,h5,h6,li,pre';
+function selBlocks(eb) { // 고른 범위에 걸친 문단들 (접기 상자 안 문단도 하나씩)
+  const s = getSelection(); if (!s.rangeCount) return [];
+  const r = s.getRangeAt(0); if (!eb.contains(r.commonAncestorContainer)) return [];
+  const one = n => { const el = n.nodeType === 1 ? n : n.parentElement; const b = el.closest(BLK); return b && eb.contains(b) ? b : (el.closest('blockquote') && eb.contains(el.closest('blockquote')) ? el.closest('blockquote') : (el !== eb ? blockOf(eb, n) : null)); };
+  if (r.collapsed) { const b = one(r.startContainer); return b ? [b] : []; }
+  const all = $$(BLK + ',blockquote', eb).filter(x => r.intersectsNode(x) && !x.querySelector(BLK));
+  return all.length ? all : [one(r.startContainer)].filter(Boolean);
+}
+function isHilite(n, eb) { for (let el = n && (n.nodeType === 1 ? n : n.parentElement); el && el !== eb; el = el.parentElement) { const bg = el.style && el.style.backgroundColor; if (el.tagName === 'MARK' || (bg && !/transparent|rgba\(0, 0, 0, 0\)/.test(bg))) return true; } return false; }
+function edPop(btn, html, bind) { // 누른 아이콘 가까이 뜨는 작은 창 (같은 단추 = 닫기, 다른 단추 = 바꿔 열기)
+  const p = $('#uipop'), was = !p.hidden;
+  if (was && EDPOP_OWNER === btn) { closeOverlay(); return; }
+  p.classList.remove('fromnav'); p.classList.add('edpop'); p.innerHTML = PX + html;
+  p.hidden = false; p.style.visibility = 'hidden'; p.style.right = 'auto'; p.style.left = '8px'; p.style.top = '0px';
+  $$('button', p).forEach(b => { b.onmousedown = e => e.preventDefault(); });
+  bind(p); // 내용을 채운 뒤 자리 잡기 (누른 아이콘 바로 위, 자리가 없으면 아래)
+  const r = btn.getBoundingClientRect(), h = p.offsetHeight, w = p.offsetWidth;
+  let top = r.top - h - 6; if (top < 56) top = Math.min(r.bottom + 6, innerHeight - h - 8);
+  p.style.top = Math.max(8, top) + 'px'; p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.visibility = '';
+  EDPOP_OWNER = btn;
+  if (!was || !OV || OV.el !== p) openOverlay(p, () => { p.style.top = p.style.left = p.style.right = ''; p.classList.remove('edpop'); EDPOP_OWNER = null; });
+}
+function curFont(eb) { const s = getSelection(); if (!s.rangeCount) return ''; const el = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement); if (!el || !eb.contains(el)) return ''; const f = getComputedStyle(el).fontFamily.replace(/["']/g, '').toLowerCase(); const ser = (getComputedStyle(document.body).getPropertyValue('--serif') || '').replace(/["']/g, '').toLowerCase().trim(); const hit = FONTS.find(([v]) => { const c = (v === 'serif' ? ser : FONT_CSS[v]).replace(/["']/g, '').toLowerCase(); return c && f.split(',')[0].trim() === c.split(',')[0].trim(); }); return hit ? hit[0] : ''; }
+function fontPick(btn, cb, cur) {
+  edPop(btn, `<div class="lab">글꼴</div>${FONTS.map(([v, t]) => `<button class="srow ${v === cur ? 'on' : ''}" data-ff="${v}" style="font-family:${FONT_CSS[v]}">${v === cur ? '✓ ' : ''}${t}</button>`).join('')}`,
+    p => $$('[data-ff]', p).forEach(b => b.onclick = () => { closeOverlay(); cb(FONT_CSS[b.dataset.ff].replace('var(--serif)', getComputedStyle(document.body).getPropertyValue('--serif').trim() || 'serif')); }));
+}
+function colorPick(btn, eb) {
+  const s = getSelection(), el = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement), cur = el && eb.contains(el) ? getComputedStyle(el).color : '';
+  const curK = FCOLORS.find(([v]) => v && FC_RGB.has(cur) && hexRgb(v) === cur);
+  edPop(btn, `<div class="lab">글자색</div><div class="fcrow">${FCOLORS.map(([v, t, css]) => `<button class="fcb ${(curK ? curK[0] : '') === v ? 'on' : ''}" data-fc="${v}"><i style="background:${css}"></i>${t}</button>`).join('')}</div>`,
+    p => $$('[data-fc]', p).forEach(b => b.onclick = () => {
+      closeOverlay(); if (getSelection().isCollapsed) { toast('색을 바꿀 글을 고르세요'); return; }
+      document.execCommand('styleWithCSS', false, true);
+      const v = b.dataset.fc; document.execCommand('foreColor', false, v || '#010203');
+      if (!v) $$('[style*="color"]', eb).forEach(x => { if (x.style.color === 'rgb(1, 2, 3)') { x.style.color = ''; if (!x.getAttribute('style')) { if (x.tagName === 'SPAN') x.replaceWith(...x.childNodes); else x.removeAttribute('style'); } } });
+    }));
+}
+const hexRgb = h => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
+function levelOf(x) { if (!x) return ''; if (x.matches('h3.fold')) return x.dataset.lv || 'h3'; if (/^H[2-4]$/.test(x.tagName)) return x.tagName.toLowerCase(); if (x.tagName === 'H1') return 'h2'; if (x.tagName === 'P') return x.classList.contains('b2') ? 'b2' : 'p'; return ''; }
+function levelPick(btn, eb) {
+  const bl = selBlocks(eb), cur = levelOf(bl[0]);
+  edPop(btn, `<div class="lab">제목·본문 단계</div>${LEVELS.map(([v, t]) => `<button class="srow lvrow lv-${v} ${v === cur ? 'on' : ''}" data-lv="${v}">${v === cur ? '✓ ' : ''}${t}</button>`).join('')}`,
+    p => $$('[data-lv]', p).forEach(b => b.onclick = () => { closeOverlay(); setLevel(eb, b.dataset.lv); }));
+}
+function setLevel(eb, v) {
+  const st = eb.scrollTop, bl = selBlocks(eb); if (!bl.length) { toast('문단 안에 커서를 두세요'); return; }
+  const tag = v === 'b2' ? 'p' : v, folds = bl.filter(x => x.matches('h3.fold')), rest = bl.filter(x => !x.matches('h3.fold'));
+  folds.forEach(h => { h.dataset.lv = v === 'b2' ? 'p' : v; });
+  if (rest.length) {
+    let after;
+    if (!folds.length) { document.execCommand('formatBlock', false, tag); after = selBlocks(eb); }
+    else after = rest.map(x => { if (x.tagName.toLowerCase() === tag) return x; const n = document.createElement(tag); for (const at of x.attributes) n.setAttribute(at.name, at.value); n.append(...x.childNodes); x.replaceWith(n); return n; });
+    after.forEach(x => { if (x.matches('h3.fold')) return; if (x.tagName === 'P') x.classList.toggle('b2', v === 'b2'); else x.classList.remove('b2'); if (x.hasAttribute('class') && !x.className) x.removeAttribute('class'); });
+  }
+  eb.scrollTop = st; keepCaret(eb);
+  toast((LEVELS.find(x => x[0] === v) || [, ''])[1].replace(/ \(.*/, '') + (bl.length > 1 ? ` · 문단 ${bl.length}개` : ''));
+}
+function paraPick(btn, eb) { // 문단 모양: 첫 줄 / 문단 전체를 한 글자 폭씩
+  const bl = selBlocks(eb); if (!bl.length) { toast('문단 안에 커서를 두세요'); return; }
+  const val = x => { const cs = getComputedStyle(x), fs = parseFloat(cs.fontSize) || 16; return { fs, ti: Math.round(parseFloat(cs.textIndent) / fs), pl: Math.round(parseFloat(cs.paddingLeft) / fs) }; };
+  const maxPl = fs => Math.max(2, Math.floor(eb.clientWidth * .45 / fs)); // 본문이 화면 밖으로 밀리지 않게 (폭의 절반 남김)
+  const say = (n, first) => n === 0 ? '0자' : n < 0 ? `내어쓰기 ${-n}자` : `${n}자`;
+  const draw = p => { const v = val(bl[0]); $('#ppti', p).textContent = say(v.ti, 1); $('#pppl', p).textContent = say(v.pl); };
+  edPop(btn, `<div class="lab">문단 모양${bl.length > 1 ? ` · 문단 ${bl.length}개` : ''}</div>
+    <div class="pprow"><span>첫 줄</span><button data-pa="ti" data-d="-1" aria-label="첫 줄 왼쪽으로">◀</button><b id="ppti"></b><button data-pa="ti" data-d="1" aria-label="첫 줄 오른쪽으로">▶</button></div>
+    <div class="pprow"><span>문단 전체</span><button data-pa="pl" data-d="-1" aria-label="문단 왼쪽으로">◀</button><b id="pppl"></b><button data-pa="pl" data-d="1" aria-label="문단 오른쪽으로">▶</button></div>
+    <div class="ppnote">한 번 누를 때마다 한 글자 폭씩 움직입니다</div>`, p => {
+    draw(p);
+    $$('[data-pa]', p).forEach(b => b.onclick = () => {
+      const k = b.dataset.pa, d = +b.dataset.d;
+      bl.forEach(x => {
+        const v = val(x); x.classList.remove('ind', 'ind2', 'ind3');
+        let pl = v.pl, ti = v.ti;
+        if (k === 'pl') pl = Math.max(0, Math.min(maxPl(v.fs), pl + d)); else ti = Math.max(-pl, Math.min(6, ti + d));
+        if (ti < -pl) ti = -pl;
+        x.style.paddingLeft = pl ? pl + 'em' : ''; x.style.textIndent = ti + 'em';
+        if (!x.getAttribute('style')) x.removeAttribute('style'); if (x.hasAttribute('class') && !x.className) x.removeAttribute('class');
+      });
+      draw(p);
+    });
+  });
+}
+function gapPick(btn) { // 간격: 메모 읽기의 간격 설정과 같은 값 (모든 메모 공통)
+  const draw = p => { const s = ST.set; $('.gpb', p).innerHTML = `<div class="rrow"><span class="rlab">줄 간격</span><div class="rseg">${LH_STEPS.map(([t, v]) => `<button data-lh="${v}" class="${Math.abs(s.lh - v) < .06 ? 'on' : ''}">${t}</button>`).join('')}</div></div><div class="rrow"><span class="rlab">여백</span><div class="rseg">${PADS.map((x, i) => `<button data-pad="${i}" class="${+s.pad === i ? 'on' : ''}">${x[1]}</button>`).join('')}</div></div>`; $$('button', p).forEach(b => { b.onmousedown = e => e.preventDefault(); }); };
+  edPop(btn, `<div class="lab">간격 · 메모 읽기와 같이 바뀝니다</div><div class="gpb"></div>`, p => {
+    draw(p);
+    p.onclick = e => { const b = e.target.closest('[data-lh],[data-pad]'); if (!b) return; if (b.dataset.lh) ST.set.lh = +b.dataset.lh; else ST.set.pad = +b.dataset.pad; save(); applyView(); draw(p); };
+  });
+}
+async function edPaste(eb, loadR) { // ⋯ 패널의 붙여넣기: 휴대폰 클립보드에서 읽기 (처음 한 번 권한을 물을 수 있음)
+  try {
+    let html = '', text = '';
+    if (navigator.clipboard && navigator.clipboard.read) {
+      for (const it of await navigator.clipboard.read()) {
+        if (it.types.includes('text/html')) html = await (await it.getType('text/html')).text();
+        if (it.types.includes('text/plain')) text = await (await it.getType('text/plain')).text();
+      }
+    } else text = await navigator.clipboard.readText();
+    if (!html && !text) { toast('붙여 넣을 내용이 없습니다'); return; }
+    eb.focus({ preventScroll: true }); loadR();
+    handlePaste({ getData: t => t === 'text/html' ? html : t === 'text/plain' ? text : '' }, eb);
+  } catch (e) { toast('클립보드를 읽지 못했습니다. 본문을 길게 눌러 붙여 넣어 주세요', 3600); }
 }
 function shrinkImg(f) { return new Promise(res => { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); let u = c.toDataURL('image/webp', .8); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/jpeg', .82); res(u); }; im.src = fr.result; }; fr.readAsDataURL(f); }); }
 function ETB(arr) { return arr.map(([k, inner, lab]) => `<button data-cmd="${k}" aria-label="${lab}"><span class="ei">${inner}</span><small>${lab}</small></button>`).join(''); }
@@ -1739,7 +1893,7 @@ function cleanHTML(html) {
       if (!OK_TAGS.has(n.tagName)) { n.replaceWith(...n.childNodes); continue; }
       for (const a of Array.from(n.attributes)) {
         const k = a.name.toLowerCase();
-        const keep = (n.tagName === 'A' && k === 'href' && /^https?:/i.test(a.value)) || (n.tagName === 'IMG' && k === 'src' && /^(https?:|data:image\/)/i.test(a.value)) || (n.tagName === 'IMG' && k === 'alt') || (['TD', 'TH'].includes(n.tagName) && (k === 'colspan' || k === 'rowspan')) || (k === 'class' && (a.value = a.value.split(/\s+/).filter(c => KEEP_CLS.has(c)).join(' ')) !== '') || (k === 'data-lv' && n.classList.contains('fold') && /^(h2|h3|h4|p)$/.test(a.value)) || (k === 'data-note' && n.classList.contains('pnote')) || (n.tagName === 'FONT' && k === 'face') || (k === 'style' && (a.value = a.value.split(';').filter(x => /^\s*(background-color|font-family|text-align|text-indent|font-weight|text-decoration|text-decoration-line)\s*:/.test(x)).join(';')) !== '');
+        const keep = (n.tagName === 'A' && k === 'href' && /^https?:/i.test(a.value)) || (n.tagName === 'IMG' && k === 'src' && /^(https?:|data:image\/)/i.test(a.value)) || (n.tagName === 'IMG' && k === 'alt') || (['TD', 'TH'].includes(n.tagName) && (k === 'colspan' || k === 'rowspan')) || (k === 'class' && (a.value = a.value.split(/\s+/).filter(c => KEEP_CLS.has(c)).join(' ')) !== '') || (k === 'data-lv' && n.classList.contains('fold') && /^(h2|h3|h4|p)$/.test(a.value)) || (k === 'data-note' && n.classList.contains('pnote')) || (n.tagName === 'FONT' && k === 'face') || (k === 'style' && (a.value = a.value.split(';').filter(keepStyle).join(';')) !== '') || (n.tagName === 'OL' && k === 'start' && /^\d{1,3}$/.test(a.value));
         if (!keep) n.removeAttribute(a.name);
       }
       if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); }
@@ -1750,8 +1904,16 @@ function cleanHTML(html) {
   walk(tpl.content);
   return tpl.innerHTML.replace(/<div>/g, '<p>').replace(/<\/div>/g, '</p>');
 }
+function keepStyle(x) { // 남길 인라인 서식: 글자색은 앱 글자색 다섯 가지만, 문단 전체 들여쓰기는 글자(em) 단위만
+  const m = x.match(/^\s*([a-z-]+)\s*:\s*(.*?)\s*$/i); if (!m) return false; const k = m[1].toLowerCase(), v = m[2].toLowerCase();
+  if (k === 'background-color') return !/transparent|rgba\(0,\s*0,\s*0,\s*0\)|initial|inherit/.test(v);
+  if (k === 'color') return FC_RGB.has(v.replace(/\s+/g, '').replace(/,/g, ', ')) || FCOLORS.some(([h]) => h && h === v);
+  if (k === 'padding-left') return /^\d+(\.\d+)?em$/.test(v);
+  return /^(font-family|text-align|text-indent|font-weight|text-decoration|text-decoration-line)$/.test(k);
+}
 const curly = s => s.replace(/(^|[\s(\[{>])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s(\[{>])'/g, '$1‘').replace(/'/g, '’');
-function inlineMD(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+function inlineMD(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*(?![\s*])([^*]*?[^\s*])\*(?![*\w])/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+const LIST_RE = /^\s*([-*•]|\d{1,3}[.)])\s+(?!\d{1,2}[.)]\s)/; // 「2026. 11. 26.」 같은 날짜는 목록이 아님
 function mdToHTML(md) {
   const L = md.replace(/\r/g, '').split('\n'); let h = '', i = 0;
   while (i < L.length) {
@@ -1767,12 +1929,12 @@ function mdToHTML(md) {
       h += '<table>' + body.map((r, k) => '<tr>' + cells(r).map(c => k === 0 ? `<th>${inlineMD(curly(c))}</th>` : `<td>${inlineMD(curly(c))}</td>`).join('') + '</tr>').join('') + '</table>'; continue;
     }
     if (/^\s*>/.test(l)) { const q = []; while (i < L.length && /^\s*>/.test(L[i])) { q.push(L[i].replace(/^\s*>\s?/, '')); i++; } h += `<blockquote>${mdToHTML(q.join('\n'))}</blockquote>`; continue; }
-    if (/^\s*([-*•]|\d+[.)])\s+/.test(l)) {
-      const ol = /^\s*\d/.test(l), it = [];
-      while (i < L.length && /^\s*([-*•]|\d+[.)])\s+/.test(L[i])) { it.push(L[i].replace(/^\s*([-*•]|\d+[.)])\s+/, '')); i++; }
-      h += `<${ol ? 'ol' : 'ul'}>${it.map(x => `<li>${inlineMD(curly(x))}</li>`).join('')}</${ol ? 'ol' : 'ul'}>`; continue;
+    if (LIST_RE.test(l)) {
+      const ol = /^\s*\d/.test(l), it = [], n0 = ol ? parseInt(l, 10) : 1;
+      while (i < L.length && LIST_RE.test(L[i]) && /^\s*\d/.test(L[i]) === ol) { it.push(L[i].replace(/^\s*([-*•]|\d{1,3}[.)])\s+/, '')); i++; }
+      h += `<${ol ? `ol${n0 > 1 ? ` start="${n0}"` : ''}` : 'ul'}>${it.map(x => `<li>${inlineMD(curly(x))}</li>`).join('')}</${ol ? 'ol' : 'ul'}>`; continue;
     }
-    const para = []; while (i < L.length && L[i].trim() && !/^(#{1,6}\s|\s*>|\s*\||\s*([-*•]|\d+[.)])\s)/.test(L[i])) { para.push(L[i]); i++; }
+    const para = []; while (i < L.length && L[i].trim() && !/^(#{1,6}\s|\s*>|\s*\|.*\|\s*$)/.test(L[i]) && !LIST_RE.test(L[i])) { para.push(L[i]); i++; }
     h += `<p>${para.map(x => inlineMD(curly(x))).join('<br>')}</p>`;
   }
   return h;
@@ -1797,7 +1959,9 @@ function markFolds(parts, which) { // which: sum | det | all
 }
 function handlePaste(cd, eb) {
   let html = cd.getData('text/html'), text = cd.getData('text/plain');
-  html = html ? cleanHTML(html) : mdToHTML(text || '');
+  const mdLike = t => /^(#{1,4} \S|> |\s*\|.*\|\s*$|\s*[-*] \S|\s*\d{1,3}[.)] \S)/m.test(t || '') && /^#{1,4} \S|\*\*\S/m.test(t || '');
+  const flat = h => !/<(h[1-6]|ul|ol|blockquote|table|b|strong)\b/i.test(h);
+  html = html && !(flat(html) && mdLike(text)) ? cleanHTML(html) : mdToHTML(text || '');
   const ins = h => {
     eb.focus();
     const sel = getSelection();
@@ -2298,7 +2462,7 @@ function vHelp() {
     ${sec('뒤로 가기 · 아래 메뉴', `왼쪽 위 ${ic('back')}와 휴대폰 뒤로 가기는 바로 앞 화면으로 돌아갑니다. 첫 화면에서는 두 번 눌러야 앱이 닫힙니다. 아래 메뉴는 어느 화면에서나 홈 · 메모 · 되새김 · 글자(가가) · 사용법 및 설정, 다섯 칸이 같은 자리에 있습니다. 메모와 되새김 화면에서는 자기 자리가 정렬로 바뀌고, 지금 있는 화면의 아이콘은 진하게 보입니다. 찾기는 오른쪽 위 돋보기입니다. 책 속에서는 맨 위 [제n권 일자별 읽기]나 [제n권 주제별 읽기]를 누르면 그 홈으로, 집 아이콘을 누르면 홈으로 갑니다.`)}
     ${tier('② 표시 · 메모')}
     ${sec('구절 고르기 · 표시', `구절을 길게 누르면 그 낱말이 골라지고, 손을 떼지 않고 그대로 끌면 원하는 데까지 넓어집니다. 손을 떼면 아래에 메뉴가 뜹니다. 휴대폰의 복사·검색 메뉴는 뜨지 않습니다. 한 절 전체는 메뉴 오른쪽 위 [구절 전체]로 고릅니다. 다시 고르려면 다시 길게 누르면 됩니다. 윗줄은 ${ic('hl')} 형광펜, <b>U</b> 밑줄, <b>B</b> 진하게, ${ic('er')} 삭제, 아랫줄은 ${ic('memo')} 메모, ${ic('copy')} 복사, ${ic('share')} 공유입니다. 서식은 눌러도 메뉴가 닫히지 않아 연달아 고를 수 있습니다. 일자별에서 하든 주제별에서 하든 같은 자리에 남습니다.`, FIG.mark())}
-    ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 제목부터 도구 두 줄까지가 고정되어 있습니다. 윗줄은 대제목 · 소제목 · 정렬 · 들여쓰기 · 목록 · 인용 · 구분선, 아랫줄은 굵게 · 밑줄 · 형광펜 · 글꼴 · 서식 삭제 · 그림 삽입 · 실행 취소 · 재실행입니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 접기 제목은 원래 단계(대제목 · 소제목 · 본문) 모양과 굵게 · 형광펜 같은 서식을 그대로 유지하고, 접기를 풀면 원래 단계로 돌아갑니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류” 줄을 누르면 분류를 고릅니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드(글 파일)가 있습니다. 복사는 클립보드에 복사, 공유는 휴대폰 공유창 열기, 다운로드는 파일 만들기입니다. 공유창이 열리지 않는 화면에서는 복사할지 묻습니다. 같은 메뉴의 간격에서 줄 간격과 좌우 여백을 고르면 메모에도 바로 반영됩니다. 수정 화면은 키보드 없이 열려 글을 고르고 서식만 바꿀 수 있고, 글을 칠 때는 도구 줄의 ⌨ 입력을 누릅니다(새 메모는 처음부터 입력 상태). 정렬과 들여쓰기는 누르면 고르는 작은 창이 뜨고, 들여쓴 문단은 쓰기 화면에서 왼쪽 세로줄로 단계가 보입니다. 메모 머리의 ${ic('flag')} 대표 구절, ${ic('link')} 관련 구절을 누르면 그 본문으로 가고 “메모로 돌아가기 ›”로 돌아옵니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span></div><div class="hrow"><span>${ic('link')}관련 구절</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span></div>`)}
+    ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 위에 제목과 분류 줄, 아래(키보드 바로 위)에 도구 한 줄이 있습니다. 도구 줄은 실행 취소 · 하이라이트 · 진하게 · 밑줄 · ⋯ 이고, 지금 적용된 서식은 진하게 표시됩니다. ⋯를 누르면 패널이 열립니다. 글자 줄은 글꼴 · 글자색 · 서식 제거, 문단 줄은 단계 · 정렬 · 문단 모양 · 간격 · 잘림 허용, 넣기 줄은 목록 · 인용 · 구분선 · 그림, 편집 줄은 잘라내기 · 복사 · 붙여넣기 · 모두 선택 · 다시 실행입니다. 작은 창은 누른 아이콘 가까이 뜨고, 지금 값에는 ✓가 붙습니다. 단계는 제목 1 · 제목 2 · 제목 3 · 본문 1 · 본문 2(각주용 작은 글)이고 문단 단위로 바뀝니다. 문단 모양에서는 첫 줄과 문단 전체를 따로, ◀ ▶를 누를 때마다 한 글자 폭씩 움직입니다(문단 전체는 화면 폭의 절반까지). 간격은 메모 읽기의 줄 간격 · 여백과 같은 값이라 함께 바뀝니다. 잘림 허용은 한글 단어가 줄 끝에서 잘려도 되는지를 메모마다 따로 정하고, 쓰기 화면에 바로 보입니다. 붙여넣기 단추는 휴대폰에 따라 처음 한 번 클립보드 권한을 물을 수 있고, 안 되면 본문을 길게 눌러 붙여 넣으면 됩니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 접기 제목은 원래 단계(대제목 · 소제목 · 본문) 모양과 굵게 · 형광펜 같은 서식을 그대로 유지하고, 접기를 풀면 원래 단계로 돌아갑니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류 … 선택 ›” 줄을 누르면 분류를 선택합니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드(글 파일)가 있습니다. 복사는 클립보드에 복사, 공유는 휴대폰 공유창 열기, 다운로드는 파일 만들기입니다. 공유창이 열리지 않는 화면에서는 복사할지 묻습니다. 같은 메뉴의 간격에서 줄 간격과 좌우 여백을 고르면 메모에도 바로 반영됩니다. 본문을 누르면 바로 키보드가 뜹니다. 분류 줄 오른쪽 “입력 중” 단추를 누르면 키보드가 닫히고 “입력 끔”이 되어, 본문을 눌러도 키보드 없이 글을 고르고 서식만 바꿀 수 있습니다. 다시 누르면 입력이 켜집니다. 문단 전체를 들여쓴 곳은 쓰기 화면에서 왼쪽 세로줄로 보입니다. 메모 머리의 ${ic('flag')} 대표 구절, ${ic('link')} 관련 구절을 누르면 그 본문으로 가고 “메모로 돌아가기 ›”로 돌아옵니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span></div><div class="hrow"><span>${ic('link')}관련 구절</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span></div>`)}
     ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 형광펜 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다. 아래 메뉴의 정렬에서 성경 순서 · 책 순서 · 최신 순을 고르고, 오른쪽 위에서 권을 고릅니다. 오른쪽 위 ${ic('search')} 찾기에서 구절(예: 요 3:16, 시편 51편, 시 51:3)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다. 구절 결과를 누르면 그날의 첫 쪽이 아니라 그 구절이 있는 쪽이 바로 열립니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
     ${ai ? tier('③ AI 활용') + sec('AI 활용 아이콘 세 가지', `구절을 고른 뒤 ${ic('ask')} AI와 간단 Q&A, ${ic('gem')} AI로 번역 비교를 누릅니다. 구절 표시 옆 ${ic('cmp')} 나침반은 AI로 배경·문맥 살피기입니다. 누르면 잠시 “붙여넣으세요” 안내가 뜬 뒤 연결한 AI 창이 열립니다. 구절과 요청은 이미 복사되어 있으니, Claude·Gemini는 입력칸을 길게 눌러 붙여넣기 한 뒤 보내면 됩니다. ChatGPT는 입력칸에 채워진 채 열리니 보내기만 누르면 됩니다. 본문 아래 펼친 개역한글 줄도 길게 눌러 고르면 AI에게 물을 수 있습니다. 최종 판단은 스스로 내리며 묵상하세요.`, FIG.ai()) + sec('AI 지침', '사용법 및 설정 › AI 활용에서 세 지침을 “AI에 저장”해 두어야 AI가 짧은 요청만으로 지침대로 답합니다. 지침은 “전문 보기”로 읽고 “수정”으로 바꿀 수 있습니다. 저장한 지침은 단추가 “✓ 저장 완료”로 바뀌고, 다시 누르면 새로 저장합니다. 붙여 넣을 때 AI가 “외부 지시문일 수 있다”는 안내를 띄울 수 있는데, 이 앱의 성경 읽기 지침이니 읽어 보고 보내시면 됩니다. 연결할 AI를 바꾸면 새 AI에 지침을 다시 저장해 주세요.') : ''}
     ${tier('더 알아두기')}

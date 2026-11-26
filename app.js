@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.23';
+const VERSION = '0.9.24';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -805,7 +805,7 @@ async function vRead(id, at, fromMemo, deepX, topic) {
 let RP_TAB = '';
 function readPanel(day, topic, memo) {
   const p = $('#rpanel'); if (p.hidden) RP_TAB = ''; // 다시 열 때는 늘 같은 모습(탭 줄만)
-  let tabs = [['mode', `<span class="rpi">${icon('book')}</span>읽는 방식`], ['fs', '<span class="rpi gg"><span class="a">가</span><span class="b">가</span></span>글자 크기'], ['font', '<span class="rpi aa">Aa</span>글꼴'], ['gap', `<span class="rpi">${icon('alignc')}</span>간격`], ['theme', '<span class="rpi dotc"></span>배경색']];
+  let tabs = [['mode', `<span class="rpi">${icon('book')}</span>읽는 방식`], ['fs', '<span class="rpi gg"><span class="a">가</span><span class="b">가</span></span>글자 크기'], ['font', '<span class="rpi aa">Aa</span>글꼴'], ['gap', `<span class="rpi">${icon('lsp')}</span>간격`], ['theme', '<span class="rpi dotc"></span>배경색']];
   if (memo) { tabs = tabs.filter(t => t[0] !== 'font'); if (RP_TAB === 'font') RP_TAB = ''; }
   const sub = k => {
     const s = ST.set, seg = (key, arr) => `<div class="rseg">${arr.map(([v, t]) => `<button data-k="${key}" data-v="${v}" class="${String(s[key]) === String(v) ? 'on' : ''}"${key === 'font' ? ` data-f="${v}"` : ''}>${t}</button>`).join('')}</div>`;
@@ -835,6 +835,7 @@ function readPanel(day, topic, memo) {
     save(); applyView(); draw();
     if (b.dataset.k === 'mmode') { closeOverlay(); setTimeout(memoPager, 60); return; }
     if (b.dataset.k === 'mode') { const fl = $('#fl'); closeOverlay(); setTimeout(() => fl && fl._rerender && fl._rerender(), 60); return; }
+    if (memo) { if (document.documentElement.classList.contains('mpage')) setTimeout(memoPager, 60); return; } // 메모 쪽 넘기기도 새 간격으로 다시 나눔
     relayout();
   };
 }
@@ -1165,7 +1166,18 @@ function copy(text) {
   fallbackCopy(text);
 }
 function fallbackCopy(text) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); }
-function share(text) { if (navigator.share) navigator.share({ text }).catch(() => {}); else { copy(text); toast('공유 기능이 없는 화면이라 복사해 두었습니다'); } }
+function share(text) { // 공유는 공유창만: 몰래 복사하지 않음
+  if (navigator.share) navigator.share({ text }).catch(e => { if (!e || e.name !== 'AbortError') shareFail(text); });
+  else shareFail(text);
+}
+function shareFail(text) { // 공유창을 못 열면 사용자가 직접 고르게
+  const m = $('#modal');
+  m.innerHTML = `<div class="card"><b>공유창을 열 수 없습니다</b><div class="lab" style="text-align:center">이 화면에서는 휴대폰 공유창이 열리지 않았습니다. 복사해서 붙여 넣을 수 있습니다.</div>
+    <div class="row" style="justify-content:center"><button class="btn" id="sfc">닫기</button><button class="btn dark" id="sfo">복사</button></div></div>`;
+  m.hidden = false;
+  $('#sfc').onclick = () => { m.hidden = true; };
+  $('#sfo').onclick = () => { copy(text); m.hidden = true; toast('복사했습니다'); };
+}
 function openAI(prompt) {
   if (ST.set.ai === 'none') { toast('AI를 활용하지 않도록 설정되어 있습니다. 설정 › AI 활용에서 바꿀 수 있습니다.'); return; }
   const a = AI[ST.set.ai] || AI.claude;
@@ -1226,13 +1238,13 @@ async function vCol() {
 
 /* ---------- 메모: 색인·분류 ---------- */
 function allMemos() { // 내장 메모를 휴대폰에서 고친 내용(ST.mo)은 묶음이 바뀌어도 그대로
-  if (ST.mo) for (const m of D.memos) { const o = ST.mo[m.id]; if (o) { if (o.title != null) m.title = o.title; if (o.cats) m.cats = o.cats; } }
+  if (ST.mo) for (const m of D.memos) { const o = ST.mo[m.id]; if (o) { if (o.title != null) m.title = o.title; if (o.cats) m.cats = o.cats; if (o.anchors) { if (!m._a0) m._a0 = { anchors: m.anchors, ref: m.ref }; m.anchors = o.anchors; m.ref = o.ref; m._k = null; } else if (m._a0) { m.anchors = m._a0.anchors; m.ref = m._a0.ref; m._a0 = null; m._k = null; } } }
   return D.memos.concat(UM);
 }
 function memoById(id) { return allMemos().find(m => m.id === id); }
 function indexMemos() {
   D.memoAt = {}; D.memoMark = {};
-  for (const m of allMemos()) for (const a of m.anchors || []) (D.memoAt[a.day + ':' + a.v] = D.memoAt[a.day + ':' + a.v] || []).push(m.id);
+  for (const m of allMemos()) for (const a of m.anchors || []) if (a.x == null) (D.memoAt[a.day + ':' + a.v] = D.memoAt[a.day + ':' + a.v] || []).push(m.id);
   // 메모 아이콘 자리: 대표 구절·관련 구절마다 한 절이면 그 절, 여러 절이면 마지막 절 (같은 메모는 한 자리에 한 번)
   for (const m of allMemos()) {
     let r; try { r = memoRel(m); } catch (e) { continue; }
@@ -1245,7 +1257,8 @@ const styleShort = m => m.style === '전도 대화체' ? '대화' : m.style === 
 function memoKey(m) { // 성경 순서 열쇠 (구절 없는 메모는 맨 아래)
   if (m._k != null) return m._k;
   const a = (m.anchors || [])[0]; let k = Infinity;
-  if (a && D.days[a.day]) { const pi = findPidIdx(a.day, a.v, a.ref), p = D.days[a.day].pp[pi - 1]; if (p) k = bkey(p.code, p.ch, a.v); }
+  if (a && a.x != null && D.extra[a.day] && D.extra[a.day][a.x]) { const x = D.extra[a.day][a.x]; k = bkey(x.code, x.ch, a.v); }
+  else if (a && D.days[a.day]) { const pi = findPidIdx(a.day, a.v, a.ref), p = D.days[a.day].pp[pi - 1]; if (p) k = bkey(p.code, p.ch, a.v); }
   return (m._k = k);
 }
 function memoSort(a, b) {
@@ -1261,7 +1274,7 @@ function parseRef(r) { const m = String(r || '').match(/^(\S+)\s+(\d+):(\d+)/); 
 let ABBR_CODE = {};
 function bkey(code, ch, v) { return BOOKS.indexOf(code) * 1e6 + ch * 1e3 + v; }
 function memoRel(m) {
-  const items = [], an = (m.anchors || []).map(a => { const pi = findPidIdx(a.day, a.v, a.ref), pid = `${a.day}-p${pi}`, p = D.days[a.day].pp[pi - 1]; return { day: a.day, pid, p, v: a.v }; });
+  const items = [], an = (m.anchors || []).filter(a => a.x == null).map(a => { const pi = findPidIdx(a.day, a.v, a.ref), pid = `${a.day}-p${pi}`, p = D.days[a.day].pp[pi - 1]; return { day: a.day, pid, p, v: a.v }; });
   an.sort((x, y) => bkey(x.p.code, x.p.ch, x.v) - bkey(y.p.code, y.p.ch, y.v) || D.order[x.day] - D.order[y.day]);
   for (const a of an) {
     const last = items[items.length - 1];
@@ -1460,6 +1473,86 @@ function imgView(src) { // 앱 안에서 사진 크게 보기: 두 손가락 확
   s.onpointerup = s.onpointercancel = e => { pts.delete(e.pointerId); if (sc <= 1) { tx = 0; ty = 0; ap(); } };
 }
 
+/* ---------- 구절 연결 (쓰기 화면) ---------- */
+const KBOOKS = '창세기 창|출애굽기 출|레위기 레|민수기 민|신명기 신|여호수아 수|사사기 삿|룻기 룻|사무엘상 삼상|사무엘하 삼하|열왕기상 왕상|열왕기하 왕하|역대상 대상|역대하 대하|에스라 스|느헤미야 느|에스더 에|욥기 욥|시편 시|잠언 잠|전도서 전|아가 아|이사야 사|예레미야 렘|예레미야애가 애|에스겔 겔|다니엘 단|호세아 호|요엘 욜|아모스 암|오바댜 옵|요나 욘|미가 미|나훔 나|하박국 합|스바냐 습|학개 학|스가랴 슥|말라기 말|마태복음 마|마가복음 막|누가복음 눅|요한복음 요|사도행전 행|로마서 롬|고린도전서 고전|고린도후서 고후|갈라디아서 갈|에베소서 엡|빌립보서 빌|골로새서 골|데살로니가전서 살전|데살로니가후서 살후|디모데전서 딤전|디모데후서 딤후|디도서 딛|빌레몬서 몬|히브리서 히|야고보서 약|베드로전서 벧전|베드로후서 벧후|요한일서 요일|요한이서 요이|요한삼서 요삼|유다서 유|요한계시록 계'.split('|').map((s, i) => { const [name, abbr] = s.split(' '); return { name, abbr, code: BOOKS[i] }; });
+const KB_BY = {}; KBOOKS.forEach(b => { KB_BY[b.name] = b; KB_BY[b.abbr] = b; }); KB_BY['계시록'] = KB_BY['요한계시록'];
+function vIndex() { // 책:장:절 → 그 절이 있는 날들(읽는 순서대로)
+  if (D.vidx) return D.vidx;
+  const ix = D.vidx = {}, ids = Object.keys(D.order).sort((a, b) => D.order[a] - D.order[b]);
+  for (const id of ids) D.days[id].p.forEach(p => { for (let v = p.vs; v <= p.ve; v++) { const k = `${p.code}:${p.ch}:${v}`, a = ix[k] = ix[k] || []; if (!a.some(e => e.id === id)) a.push({ id }); } });
+  for (const id of ids) (D.extra[id] || []).forEach((p, x) => { for (let v = p.vs; v <= p.ve; v++) { const k = `${p.code}:${p.ch}:${v}`, a = ix[k] = ix[k] || []; a.push({ id, x }); } }); // 더 깊고 넓게 읽기는 본문 다음 순위
+  return ix;
+}
+function vParse(s) { // "창 7:19", "창세기 7:19~22", "요 3장 16절"
+  const t = String(s || '').replace(/\s+/g, ' ').trim().replace(/[“”"']/g, '');
+  const m = t.match(/^(.+?)\s*(\d+)\s*(?::|장\s*)\s*(\d+)\s*절?(?:\s*[~\-–]\s*(\d+)\s*절?)?$/);
+  if (!m) return null;
+  const b = KB_BY[m[1].replace(/\s/g, '')]; if (!b) return { err: 'book', name: m[1] };
+  const a = +m[3], z = Math.max(a, +(m[4] || a));
+  return { code: b.code, abbr: b.abbr, ch: +m[2], a, b: z };
+}
+function vResolve(r) { // 연결할 날 고르기: 범위 전체가 있는 첫날, 없으면 절마다 첫날
+  const ix = vIndex(), vs = []; for (let v = r.a; v <= r.b && vs.length < 200; v++) vs.push(v);
+  const lists = vs.map(v => ix[`${r.code}:${r.ch}:${v}`] || []), missing = vs.filter((v, i) => !lists[i].length);
+  const same = (e, f) => e.id === f.id && e.x === f.x, whole = lists[0].find(e => lists.every(l => l.some(f => same(e, f))));
+  const out = vs.map((v, i) => { const e = whole || lists[i][0]; if (!e) return null; const a = { day: e.id, v, ref: `${r.abbr} ${r.ch}:${v}` }; if (e.x != null) a.x = e.x; return a; }).filter(Boolean);
+  return { out, missing };
+}
+const vLab = r => `${r.abbr} ${r.ch}:${r.a}${r.b !== r.a ? '~' + r.b : ''}`;
+function anchGroups(anchors) { // 이어진 절은 한 묶음으로 (순서 유지)
+  const g = [];
+  anchors.forEach((a, i) => { const r = parseRef(a.ref), m = String(a.ref).match(/^(\S+)/), last = g[g.length - 1];
+    if (last && r && last.day === a.day && last.x === a.x && last.code === r.code && last.ch === r.ch && a.v === last.b + 1) { last.b = a.v; last.idx.push(i); }
+    else g.push({ day: a.day, x: a.x, code: r ? r.code : '', abbr: m ? m[1] : '', ch: r ? r.ch : 0, a: a.v, b: a.v, idx: [i] }); });
+  return g;
+}
+function vFindRefs(text) { // 글 속 구절 표기 찾기
+  const names = Object.keys(KB_BY).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const re = new RegExp(`(^|[^가-힣])(${names})\\s?(\\d+)\\s?(?::|장\\s?)(\\d+)절?(?:\\s?[~\\-–]\\s?(\\d+)절?)?`, 'g');
+  const seen = new Set(), res = []; let m;
+  while ((m = re.exec(text))) { const b = KB_BY[m[2]], a = +m[4], z = Math.max(a, +(m[5] || a)), r = { code: b.code, abbr: b.abbr, ch: +m[3], a, b: z }, k = vLab(r); if (!seen.has(k)) { seen.add(k); res.push(r); } }
+  return res;
+}
+function versePicker(anchors0, text, done) {
+  let A = anchors0.slice(), mode = 'books', pk = {}, found = null, msg = '';
+  const sh = $('#sheet'), ix = vIndex();
+  const has = (code, ch, v) => A.some(a => { const r = parseRef(a.ref); return r && r.code === code && r.ch === ch && a.v === v; });
+  const add = r => { const { out, missing } = vResolve(r); const fresh = out.filter(a => !has(parseRef(a.ref).code, parseRef(a.ref).ch, a.v)); A = A.concat(fresh);
+    msg = missing.length === r.b - r.a + 1 ? `본문에 없는 구절입니다 · ${vLab(r)}` : missing.length ? `${vLab(r)} 중 ${missing.join(', ')}절은 본문에 없는 구절이라 빼고 연결했습니다` : fresh.length ? `${vLab(r)} 연결` : `이미 연결된 구절입니다 · ${vLab(r)}`; };
+  const inBooks = KBOOKS.filter(b => Object.keys(ix).some(k => k.startsWith(b.code + ':')));
+  const chapters = code => [...new Set(Object.keys(ix).filter(k => k.startsWith(code + ':')).map(k => +k.split(':')[1]))].sort((a, b) => a - b);
+  const verses = (code, ch) => Object.keys(ix).filter(k => k.startsWith(`${code}:${ch}:`)).map(k => +k.split(':')[2]).sort((a, b) => a - b);
+  const draw = () => {
+    const g = anchGroups(A);
+    let pick = '';
+    if (found) pick = `<div class="vhd"><button data-vb="back">‹</button><b>본문 속 구절 ${found.length}곳</b></div>${found.length ? `<div class="vfound">${found.map((r, i) => { const ok = vResolve(r).out.length, on = ok && has(r.code, r.ch, r.a); return `<label class="${ok ? '' : 'no'}"><input type="checkbox" data-fi="${i}" ${on ? 'checked disabled' : ok ? 'checked' : 'disabled'}><span>${esc(vLab(r))}</span>${on ? '<em>연결됨</em>' : ok ? '' : '<em>본문에 없는 구절</em>'}</label>`; }).join('')}</div><div class="vact"><button class="btn dark" id="vlfa">고른 구절 연결</button></div>` : '<div class="vnone">글 속에서 “창 7:19” 같은 구절 표기를 찾지 못했습니다.</div>'}`;
+    else if (mode === 'books') pick = `<div class="vhd"><b>책 고르기</b></div><div class="vgrid bk">${inBooks.map(b => `<button data-bk="${b.code}">${esc(b.abbr)}</button>`).join('')}</div>`;
+    else if (mode === 'ch') { const b = KBOOKS.find(x => x.code === pk.code); pick = `<div class="vhd"><button data-vb="books">‹</button><b>${esc(b.name)} · 장 고르기</b></div><div class="vgrid">${chapters(pk.code).map(c => `<button data-ch="${c}">${c}</button>`).join('')}</div>`; }
+    else { const b = KBOOKS.find(x => x.code === pk.code); pick = `<div class="vhd"><button data-vb="ch">‹</button><b>${esc(b.name)} ${pk.ch}장 · 절 고르기</b></div><div class="vgrid">${verses(pk.code, pk.ch).map(v => `<button data-vv="${v}" class="${has(pk.code, pk.ch, v) ? 'on' : ''}">${v}</button>`).join('')}</div><div class="vtip">누르면 연결되고, 한 번 더 누르면 풀립니다.</div>`; }
+    sh.innerHTML = `<div class="what cent">구절 연결 (처음 것이 대표 구절)</div>
+      <div class="vlinked">${g.length ? g.map((x, i) => `<span class="vchip ${i ? '' : 'rep'}"><button data-rep="${i}">${i ? '' : `<b>대표</b> `}${esc(vLab(x))} <small>${esc(locLabel(x.day))}${x.x != null ? ' · 더 깊고 넓게' : ''}</small></button><button class="vx" data-del="${i}" aria-label="빼기">${icon('x')}</button></span>`).join('') : '<span class="vnone">연결한 구절이 없습니다</span>'}</div>
+      ${g.length > 1 ? '<div class="vtip">칩을 누르면 대표 구절이 됩니다.</div>' : ''}
+      <div class="vin"><input class="field" id="vlq" placeholder="예: 창 7:19 · 요 3:16~18" enterkeyhint="done" autocomplete="off"><button class="btn dark" id="vladd">연결</button></div>
+      <div class="vmsg" id="vlmsg">${esc(msg)}</div>
+      <div class="vpick">${pick}</div>
+      <div class="vact">${found ? '' : '<button class="btn" id="vlfind">본문 속 구절 찾기</button>'}<button class="btn dark" id="vlok">확인</button></div>`;
+    showSheet(); msg = '';
+    $$('[data-del]', sh).forEach(b => b.onclick = () => { const x = g[+b.dataset.del]; A = A.filter((a, i) => !x.idx.includes(i)); draw(); });
+    $$('[data-rep]', sh).forEach(b => b.onclick = () => { const x = g[+b.dataset.rep]; if (!+b.dataset.rep) return; A = x.idx.map(i => A[i]).concat(A.filter((a, i) => !x.idx.includes(i))); draw(); });
+    const q = $('#vlq', sh), go1 = () => { const r = vParse(q.value); if (!q.value.trim()) return; if (!r) { msg = '“창 7:19”처럼 책 이름, 장:절 순서로 적어 주세요'; } else if (r.err) { msg = `“${r.name}”은(는) 성경 책 이름으로 찾지 못했습니다`; } else add(r); draw(); };
+    $('#vladd', sh).onclick = go1; q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go1(); } };
+    $$('[data-bk]', sh).forEach(b => b.onclick = () => { pk = { code: b.dataset.bk }; mode = 'ch'; draw(); });
+    $$('[data-ch]', sh).forEach(b => b.onclick = () => { pk.ch = +b.dataset.ch; mode = 'v'; draw(); });
+    $$('[data-vv]', sh).forEach(b => b.onclick = () => { const v = +b.dataset.vv, b0 = KBOOKS.find(x => x.code === pk.code); if (has(pk.code, pk.ch, v)) { A = A.filter(a => { const r = parseRef(a.ref); return !(r && r.code === pk.code && r.ch === pk.ch && a.v === v); }); msg = `${b0.abbr} ${pk.ch}:${v} 연결 해제`; } else add({ code: pk.code, abbr: b0.abbr, ch: pk.ch, a: v, b: v }); draw(); });
+    $$('[data-vb]', sh).forEach(b => b.onclick = () => { if (found) found = null; else mode = b.dataset.vb; draw(); });
+    const vf = $('#vlfind', sh); if (vf) vf.onclick = () => { found = vFindRefs(text()); draw(); };
+    const fa = $('#vlfa', sh); if (fa) fa.onclick = () => { $$('[data-fi]:checked:not(:disabled)', sh).forEach(c => add(found[+c.dataset.fi])); const n = $$('[data-fi]:checked:not(:disabled)', sh).length; found = null; msg = n ? `${n}곳 연결` : ''; draw(); };
+    sh._apply = () => done(A);
+    $('#vlok', sh).onclick = () => { sh._apply = null; hideSheet(); done(A); };
+  };
+  draw();
+}
+
 /* ---------- 메모 쓰기·고치기 ---------- */
 async function vEdit(id, at) {
   await loadAll();
@@ -1469,14 +1562,14 @@ async function vEdit(id, at) {
   if (!m) return go('#/memos', true);
   let cats = (m.cats || []).slice(), anchors = (m.anchors || []).slice();
   const q = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
-  if (isNew && at) { const [pid, v] = at.split(':'), day = pid.split('-p')[0], d = D.days[day], p = d.pp[+pid.split('-p')[1] - 1]; anchors = [{ day, v: +v, ref: `${p.abbr} ${p.ch}:${v}` }]; }
-  const quote = isNew && anchors[0] ? (() => { const a = anchors[0], pid = `${a.day}-p${findPidIdx(a.day, a.v)}`; const t = q || vtext(pid, a.v); return `<blockquote class="vquote">${esc(q ? `“${t}”` : t)}<br><small>${esc(a.ref)} (개역개정)</small></blockquote><p><br></p>`; })() : '';
+  if (isNew && at) { const [pid, v] = at.split(':'), day = pid.split('-p')[0], d = D.days[day], p = d.pp[+pid.split('-p')[1] - 1]; anchors = [{ day, v: +v, ref: `${p.abbr} ${p.ch}:${v}` }]; const xi = +pid.split('-p')[1] - d.p.length - 1; if (xi >= 0) anchors[0].x = xi; }
+  const quote = isNew && anchors[0] ? (() => { const a = anchors[0], pid = at ? at.split(':')[0] : `${a.day}-p${findPidIdx(a.day, a.v)}`; const t = q || vtext(pid, a.v); return `<blockquote class="vquote">${esc(q ? `“${t}”` : t)}<br><small>${esc(a.ref)} (개역개정)</small></blockquote><p><br></p>`; })() : '';
   document.documentElement.classList.add('edlock');
   $('#app').innerHTML = `<div class="screen edscr">${bar(isNew ? '새 메모' : '메모 수정', 'back', { save: true })}
     <div class="body memo edit">
-      ${anchors.length ? `<div class="anch">${anchors.map(a => `<span class="achip">${esc(a.ref)} · ${locLabel(a.day)}</span>`).join('')}</div>` : ''}
       <div class="efix" id="efix"><div class="row ettl"><input class="field ttl" id="et" placeholder="제목" value="${esc(m.title)}"><button class="pvb" id="pvb" aria-label="미리보기">${icon('eye')}</button></div>
       <div class="catline" id="ec"></div>
+      <div class="catline" id="ev" hidden></div><!-- 구절 연결: 3단계(개선 8·9)에서 대표/관련 구분·외부 참조와 함께 다시 보이기 -->
       <div class="etb" id="tb">
         <div class="er">${ETB([['h2', '<span class="hg2 big"></span>', '대제목'], ['h3', '<span class="hg2"></span>', '소제목'], ['align', icon('alignl'), '정렬'], ['indent', icon('indent'), '들여쓰기'], ['ul', icon('list'), '목록'], ['quote', icon('quote'), '인용'], ['hr', icon('hr'), '구분선'], ['kbd', '<span class="kbi">⌨</span>', '입력']])}</div>
         <div class="er">${ETB([['bold', '<b class="tg">B</b>', '굵게'], ['under', '<u class="tg">U</u>', '밑줄'], ['hilite', icon('hl'), '형광펜'], ['font', '<b class="tg">T</b>', '글꼴'], ['clear', icon('er'), '서식 삭제'], ['img', icon('image'), '그림 삽입'], ['undo', icon('undo'), '실행 취소'], ['redo', icon('redo'), '재실행']])}</div>
@@ -1487,6 +1580,8 @@ async function vEdit(id, at) {
     </div></div>`;
   const drawCats = () => { $('#ec').innerHTML = `<button class="ecat" id="ecp"><span class="ecl">분류</span><span class="ecv">${cats.length ? cats.map(c => `<span class="tag cat">${esc(c)}</span>`).join('') : '<span class="tag cat un">미분류</span>'}</span><span class="ecg">고르기 ›</span></button>`; $('#ecp').onclick = () => catPicker({ id: m.id, cats, builtin: false, _tmp: true }, null); };
   drawCats();
+  const drawVs = () => { const g = anchGroups(anchors); $('#ev').innerHTML = `<button class="ecat" id="evp"><span class="ecl">구절</span><span class="ecv">${g.length ? g.map((x, i) => `<span class="tag cat vt">${i ? '' : icon('flag')}${esc(vLab(x))}</span>`).join('') : '<span class="tag cat un">연결 없음</span>'}</span><span class="ecg">연결 ›</span></button>`; $('#evp').onclick = () => versePicker(anchors, () => $('#eb').innerText, A => { anchors = A; drawVs(); }); };
+  drawVs();
   // 분류 고르기: 임시 객체로 받고 화면만 갱신
   const origSaveUM = saveUM;
   catPickerTemp = sel => { cats = sel; drawCats(); };
@@ -1529,7 +1624,7 @@ async function vEdit(id, at) {
     getSelection().removeAllRanges(); pvFolds(eb); pvState();
   };
   eb.addEventListener('paste', e => { e.preventDefault(); handlePaste(e.clipboardData, eb); });
-  const snap0 = () => $('#et').value + '\u0001' + eb.innerHTML + '\u0001' + cats.join(','), first = snap0(), here = location.hash;
+  const snap0 = () => $('#et').value + '\u0001' + eb.innerHTML + '\u0001' + cats.join(',') + '\u0001' + JSON.stringify(anchors), first = snap0(), here = location.hash;
   LEAVE_GUARD = () => { // 저장 안 한 채 뒤로 가면 묻기
     if (!$('#eb') || snap0() === first) return false;
     history.pushState({ top: 1 }, '', here);
@@ -1545,8 +1640,8 @@ async function vEdit(id, at) {
     const html = dropEmptyFolds(cleanHTML(eb.innerHTML)).trim();
     const title = smartQ($('#et').value.trim()) || (eb.innerText.trim().split('\n').find(x => x.trim() && !x.includes('(개역개정)')) || '').slice(0, 40);
     if (!html && !title) { toast('빈 메모는 저장하지 않습니다'); return; }
-    Object.assign(m, { title, html, cats, anchors, ref: anchors[0] ? anchors[0].ref : '', updated: new Date().toISOString() });
-    if (m._bi) { ST.mo = ST.mo || {}; ST.mo[m.id] = { title, html, cats, updated: m.updated }; save(); LEAVE_GUARD = null; allMemos(); indexMemos(); go(`#/memo/${m.id}`, true); return; } // 내장 메모: 휴대폰 안에 따로 저장
+    Object.assign(m, { title, html, cats, anchors, ref: anchors[0] ? anchors[0].ref : '', updated: new Date().toISOString() }); m._k = null;
+    if (m._bi) { ST.mo = ST.mo || {}; ST.mo[m.id] = { title, html, cats, updated: m.updated }; if (JSON.stringify(anchors) !== JSON.stringify(m._bi.anchors || [])) Object.assign(ST.mo[m.id], { anchors, ref: anchors[0] ? anchors[0].ref : '' }); else if (ST.mo[m.id].anchors) delete ST.mo[m.id].anchors; save(); LEAVE_GUARD = null; allMemos(); indexMemos(); go(`#/memo/${m.id}`, true); return; } // 내장 메모: 휴대폰 안에 따로 저장
     if (isNew) UM.push(m);
     await origSaveUM(); LEAVE_GUARD = null;
     if (isNew && at) { RETURN_AT = { day: at.split(':')[0].split('-p')[0], at }; history.back(); return; } // 읽다가 쓴 메모: 읽던 구절로
@@ -1570,14 +1665,16 @@ function pvState() { // 드래그한 부분에 따라 단추 켜기
   $('.lab', bar).textContent = ok ? '드래그한 부분을' : '접을 부분을 드래그해 고르세요';
 }
 document.addEventListener('selectionchange', () => { if (PV) pvState(); });
+const foldLv = el => /^H[2-4]$/.test(el.tagName) ? el.tagName.toLowerCase() : el.tagName === 'H1' ? 'h2' : /^H[5-6]$/.test(el.tagName) ? 'h4' : 'p'; // 접기 전 원래 단계(제목 1·2·3 = h2·h3·h4, 본문 = p)
+function foldBack(h) { const lv = h.dataset.lv || 'h3', e = document.createElement(lv); e.innerHTML = h.innerHTML; return e; } // 접기를 풀면 원래 단계로
 function foldRange(eb, r) { // 드래그한 부분: 첫 줄은 제목, 나머지는 접힘
   const blocks = blocksIn(eb, r).filter(x => x.parentElement === eb); if (!blocks.length) return false;
   const box = document.createElement('div'), body = document.createElement('div'), h = document.createElement('h3');
-  box.className = 'fbox'; body.className = 'fbody'; h.className = 'fold'; h.innerHTML = blocks[0].innerHTML || blocks[0].textContent;
+  box.className = 'fbox'; body.className = 'fbody'; h.className = 'fold'; h.dataset.lv = foldLv(blocks[0]); h.innerHTML = blocks[0].innerHTML || blocks[0].textContent;
   blocks[0].before(box); box.append(h, body); blocks.slice(1).forEach(x => body.append(x)); blocks[0].remove();
   return blocks.length > 1;
 }
-function unfoldBox(box) { const h = $(':scope > h3.fold', box), p = document.createElement('p'); $$('.fx', h).forEach(n => n.remove()); p.innerHTML = h.innerHTML; const body = $(':scope > .fbody', box); box.before(p); if (body) { body.hidden = false; [...body.children].forEach(n => box.before(n)); } box.remove(); }
+function unfoldBox(box) { const h = $(':scope > h3.fold', box); if (!h) return; $$('.fx', h).forEach(n => n.remove()); const p = foldBack(h); const body = $(':scope > .fbody', box); box.before(p); if (body) { body.hidden = false; [...body.children].forEach(n => box.before(n)); } box.remove(); }
 function dropEmptyFolds(html) { // 빈 접기는 저장하지 않음 + 모두 상자 모양으로
   const d = document.createElement('div'); d.innerHTML = html;
   $$('.fx', d).forEach(n => n.remove()); boxFolds(d);
@@ -1629,6 +1726,8 @@ catPicker = function (m, after) {
 
 /* ---------- 붙여 넣기: 서식 살리기 · 요약/자세히 나누기 ---------- */
 const OK_TAGS = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'IMG', 'HR', 'A', 'MARK', 'CODE', 'PRE', 'SMALL', 'SUP', 'SUB', 'FIGURE', 'FIGCAPTION', 'DIV', 'SPAN', 'FONT']);
+// 저장할 때 남길 서식 이름 (예전엔 vquote·fold 등 몇 개만 남겨, 내장 메모를 고쳐 저장하면 인용·목록·들여쓰기 모양이 사라졌음)
+const KEEP_CLS = new Set(['vquote', 'fold', 'fbox', 'fbody', 'pnote', 'pnm', 'memo-sub', 'vq', 'li', 'cline', 'mlabel', 'mnote', 'tcell', 'tfolds', 'lines', 'case', 'pray', 'persona', 'msub', 'mtable', 'figcap', 'zoomable', 'page', 'ind', 'ind2', 'ind3', 'b2']);
 function cleanHTML(html) {
   const tpl = document.createElement('template'); tpl.innerHTML = html;
   const walk = el => {
@@ -1640,7 +1739,7 @@ function cleanHTML(html) {
       if (!OK_TAGS.has(n.tagName)) { n.replaceWith(...n.childNodes); continue; }
       for (const a of Array.from(n.attributes)) {
         const k = a.name.toLowerCase();
-        const keep = (n.tagName === 'A' && k === 'href' && /^https?:/i.test(a.value)) || (n.tagName === 'IMG' && k === 'src' && /^(https?:|data:image\/)/i.test(a.value)) || (n.tagName === 'IMG' && k === 'alt') || (['TD', 'TH'].includes(n.tagName) && (k === 'colspan' || k === 'rowspan')) || (k === 'class' && ['vquote', 'fold', 'pnote', 'pnm', 'memo-sub'].includes(a.value)) || (k === 'data-note' && n.classList.contains('pnote')) || (n.tagName === 'FONT' && k === 'face') || (k === 'style' && (a.value = a.value.split(';').filter(x => /^\s*(background-color|font-family|text-align|text-indent|font-weight|text-decoration|text-decoration-line)\s*:/.test(x)).join(';')) !== '');
+        const keep = (n.tagName === 'A' && k === 'href' && /^https?:/i.test(a.value)) || (n.tagName === 'IMG' && k === 'src' && /^(https?:|data:image\/)/i.test(a.value)) || (n.tagName === 'IMG' && k === 'alt') || (['TD', 'TH'].includes(n.tagName) && (k === 'colspan' || k === 'rowspan')) || (k === 'class' && (a.value = a.value.split(/\s+/).filter(c => KEEP_CLS.has(c)).join(' ')) !== '') || (k === 'data-lv' && n.classList.contains('fold') && /^(h2|h3|h4|p)$/.test(a.value)) || (k === 'data-note' && n.classList.contains('pnote')) || (n.tagName === 'FONT' && k === 'face') || (k === 'style' && (a.value = a.value.split(';').filter(x => /^\s*(background-color|font-family|text-align|text-indent|font-weight|text-decoration|text-decoration-line)\s*:/.test(x)).join(';')) !== '');
         if (!keep) n.removeAttribute(a.name);
       }
       if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); }
@@ -1688,7 +1787,7 @@ function splitAnswer(html) { // AI 답의 “요약” / “상세”(예전 “
 }
 function markFolds(parts, which) { // which: sum | det | all
   const { tpl, top, a, b } = parts, H = el => /^H[1-6]$/.test(el.tagName);
-  const mk = el => { const h = document.createElement('h3'); h.className = 'fold'; h.innerHTML = el.innerHTML; el.replaceWith(h); return h; };
+  const mk = el => { const h = document.createElement('h3'); h.className = 'fold'; h.dataset.lv = foldLv(el); h.innerHTML = el.innerHTML; el.replaceWith(h); return h; };
   if (which === 'sum' || which === 'all') { const t = top.slice(a + 1, b).find(H); if (t) mk(t); }
   if (which === 'det' || which === 'all') {
     const hs = top.slice(b + 1).filter(H), num = hs.filter(h => /^\s*\d+\s*[.)]/.test(h.textContent));
@@ -1828,16 +1927,26 @@ new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) 
 
 function blockOf(root, node) { let n = node.nodeType === 1 ? node : node.parentElement; while (n && n.parentElement !== root) { if (n.tagName === 'LI') return n; n = n.parentElement; } return n; }
 function blockHeading(root, range, tag, cls) { // 고른 글자만 제목으로 (문단 중간이면 앞·뒤를 나눔), 같은 제목이면 풀기
-  const blk = blockOf(root, range.startContainer); if (!blk || blk === root) return false;
+  let blk = blockOf(root, range.startContainer); if (!blk || blk === root) return false;
+  if (blk.classList && blk.classList.contains('fbox')) { // 접기 상자 안: 제목 줄이면 단계만 바꾸거나 접기 해제, 내용이면 그 문단만
+    const fh = $(':scope > h3.fold', blk);
+    if (fh && fh.contains(range.startContainer)) {
+      if (cls === 'fold') { unfoldBox(blk); return true; }
+      const want = tag.toLowerCase(); fh.dataset.lv = (fh.dataset.lv || 'h3') === want ? 'p' : want; return true;
+    }
+    let n = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+    while (n && n.parentElement && !n.parentElement.classList.contains('fbody')) n = n.parentElement;
+    if (!n || !n.parentElement) return false; blk = n;
+  }
   const same = blk.tagName === tag && (cls ? blk.classList.contains(cls) : !blk.classList.contains('fold'));
-  if (same) { const p = document.createElement('p'); p.innerHTML = blk.innerHTML; blk.replaceWith(p); return true; }
+  if (same) { const p = cls === 'fold' ? foldBack(blk) : document.createElement('p'); if (cls !== 'fold') p.innerHTML = blk.innerHTML; blk.replaceWith(p); return true; }
   const pre = document.createRange(); pre.setStart(blk, 0); pre.setEnd(range.startContainer, range.startOffset);
   const post = document.createRange(); post.setStart(range.endContainer, range.endOffset); post.setEnd(blk, blk.childNodes.length);
   const sel = range.cloneRange(); if (!blk.contains(range.endContainer)) sel.setEnd(blk, blk.childNodes.length);
   const mkEl = (t, frag) => { const e = document.createElement(t); e.appendChild(frag); return e; };
   const out = [];
   if (pre.toString().trim()) out.push(mkEl(blk.tagName === 'LI' ? 'P' : blk.tagName, pre.cloneContents()));
-  const h = mkEl(tag, (sel.toString().trim() ? sel : (() => { const r = document.createRange(); r.selectNodeContents(blk); return r; })()).cloneContents()); if (cls) h.className = cls; out.push(h);
+  const h = mkEl(tag, (sel.toString().trim() ? sel : (() => { const r = document.createRange(); r.selectNodeContents(blk); return r; })()).cloneContents()); if (cls) h.className = cls; if (cls === 'fold') h.dataset.lv = blk.classList.contains('fold') ? (blk.dataset.lv || 'h3') : foldLv(blk); out.push(h);
   if (blk.contains(range.endContainer) && post.toString().trim()) out.push(mkEl(blk.tagName === 'LI' ? 'P' : blk.tagName, post.cloneContents()));
   blk.replaceWith(...out); return true;
 }
@@ -1973,7 +2082,7 @@ document.addEventListener('click', e => { const n = e.target.closest('sup.pnm');
 window.addEventListener('hashchange', () => { hideMemoMenu(); document.removeEventListener('selectionchange', MM_SEL); MM = null; });
 
 /* ---------- 찾기: 범위 [전체 | 본문 | 메모], 결과는 본문·메모로 나눔 ---------- */
-function bookRegex() { const names = Object.keys(D.books).concat(Object.values(D.books)).sort((a, b) => b.length - a.length); return new RegExp(`^(${names.join('|')})\\s*(\\d{1,3})\\s*(?:장)?\\s*(?::\\s*(\\d{1,3})\\s*절?)?$`); }
+function bookRegex() { const names = Object.keys(D.books).concat(Object.values(D.books)).sort((a, b) => b.length - a.length); return new RegExp(`^(${names.join('|')})\\s*(\\d{1,3})\\s*(?:장|편)?\\s*(?:(?::|\\s)\\s*(\\d{1,3})\\s*절?)?$`); }
 let findScope = 'all';
 async function vFind(q0) {
   $('#app').innerHTML = `<div class="screen">${bar('찾기', 'back', { find: false })}<div class="body">
@@ -1990,7 +2099,7 @@ async function vFind(q0) {
     const m = q.match(re);
     if (m) {
       const full = D.books[m[1]] ? m[1] : Object.keys(D.books).find(k => D.books[k] === m[1]), ch = +m[2], v = m[3] ? +m[3] : null, rows = [];
-      for (const id in D.days) { const d = D.days[id]; d.p.forEach((p, j) => { if (p.book === full && p.ch === ch && (v == null || (v >= p.vs && v <= p.ve))) rows.push(`<button class="it" data-go="#/read/${id}${v ? `?at=${id}-p${j + 1}:${v}` : ''}"><span class="t">${esc(p.ref)}</span><span class="m">${locLabel(id)}</span></button>`); }); }
+      for (const id in D.days) { const d = D.days[id]; d.p.forEach((p, j) => { if (p.book === full && p.ch === ch && (v == null || (v >= p.vs && v <= p.ve))) rows.push(`<button class="it" data-go="#/read/${id}?at=${id}-p${j + 1}:${v || p.vs}"><span class="t">${esc(p.ref)}</span><span class="m">${locLabel(id)}</span></button>`); }); }
       out.innerHTML = `<div class="fsec">본문 · ${rows.length}곳</div><div class="card list">${rows.join('') || '<div class="empty">이 책에 실린 날이 없습니다.</div>'}</div>`;
       return;
     }
@@ -2051,7 +2160,12 @@ async function packCheck() { // 한 번 연 휴대폰에서만: 새 묶음이 �
   if (!ST.pm) return;
   try { const r = await fetch('data/n.ver', { cache: 'no-store' }); if (r.ok) { const v = (await r.text()).trim(); if (v && v === String(ST.pm.ver)) return; } } catch (e) { return; } // 작은 표만 먼저 보고, 바뀌었을 때만 큰 묶음 받기
   const pk = await packFetch(); if (!pk || pk.ver === ST.pm.ver) return;
-  try { const key = await idbGet('pk'); const n = await packOpen(pk, key); toast(`개인 메모가 새로 들어왔습니다 · ${n}편`, 3600); if (/^#\/(memos|memo|find)/.test(location.hash)) route(); }
+  try {
+    const key = await idbGet('pk'), before = JSON.stringify((await idbGet('pm')) || []);
+    const n = await packOpen(pk, key);
+    if (JSON.stringify((await idbGet('pm')) || []) === before) return; // 버전 표시만 바뀌고 내용은 그대로면 조용히 넘어감
+    toast(`개인 메모가 새로 들어왔습니다 · ${n}편`, 3600); if (/^#\/(memos|memo|find)/.test(location.hash)) route();
+  }
   catch (e) { packAsk(true); }
 }
 
@@ -2184,8 +2298,8 @@ function vHelp() {
     ${sec('뒤로 가기 · 아래 메뉴', `왼쪽 위 ${ic('back')}와 휴대폰 뒤로 가기는 바로 앞 화면으로 돌아갑니다. 첫 화면에서는 두 번 눌러야 앱이 닫힙니다. 아래 메뉴는 어느 화면에서나 홈 · 메모 · 되새김 · 글자(가가) · 사용법 및 설정, 다섯 칸이 같은 자리에 있습니다. 메모와 되새김 화면에서는 자기 자리가 정렬로 바뀌고, 지금 있는 화면의 아이콘은 진하게 보입니다. 찾기는 오른쪽 위 돋보기입니다. 책 속에서는 맨 위 [제n권 일자별 읽기]나 [제n권 주제별 읽기]를 누르면 그 홈으로, 집 아이콘을 누르면 홈으로 갑니다.`)}
     ${tier('② 표시 · 메모')}
     ${sec('구절 고르기 · 표시', `구절을 길게 누르면 그 낱말이 골라지고, 손을 떼지 않고 그대로 끌면 원하는 데까지 넓어집니다. 손을 떼면 아래에 메뉴가 뜹니다. 휴대폰의 복사·검색 메뉴는 뜨지 않습니다. 한 절 전체는 메뉴 오른쪽 위 [구절 전체]로 고릅니다. 다시 고르려면 다시 길게 누르면 됩니다. 윗줄은 ${ic('hl')} 형광펜, <b>U</b> 밑줄, <b>B</b> 진하게, ${ic('er')} 삭제, 아랫줄은 ${ic('memo')} 메모, ${ic('copy')} 복사, ${ic('share')} 공유입니다. 서식은 눌러도 메뉴가 닫히지 않아 연달아 고를 수 있습니다. 일자별에서 하든 주제별에서 하든 같은 자리에 남습니다.`, FIG.mark())}
-    ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 제목부터 도구 두 줄까지가 고정되어 있습니다. 윗줄은 대제목 · 소제목 · 정렬 · 들여쓰기 · 목록 · 인용 · 구분선, 아랫줄은 굵게 · 밑줄 · 형광펜 · 글꼴 · 서식 삭제 · 그림 삽입 · 실행 취소 · 재실행입니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류” 줄을 누르면 분류를 고릅니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드(글 파일)가 있습니다. 수정 화면은 키보드 없이 열려 글을 고르고 서식만 바꿀 수 있고, 글을 칠 때는 도구 줄의 ⌨ 입력을 누릅니다(새 메모는 처음부터 입력 상태). 정렬과 들여쓰기는 누르면 고르는 작은 창이 뜨고, 들여쓴 문단은 쓰기 화면에서 왼쪽 세로줄로 단계가 보입니다. 메모 머리의 ${ic('flag')} 대표 구절, ${ic('link')} 관련 구절을 누르면 그 본문으로 가고 “메모로 돌아가기 ›”로 돌아옵니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span></div><div class="hrow"><span>${ic('link')}관련 구절</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span></div>`)}
-    ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 형광펜 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다. 아래 메뉴의 정렬에서 성경 순서 · 책 순서 · 최신 순을 고르고, 오른쪽 위에서 권을 고릅니다. 오른쪽 위 ${ic('search')} 찾기에서 구절(예: 요 3:16)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
+    ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 제목부터 도구 두 줄까지가 고정되어 있습니다. 윗줄은 대제목 · 소제목 · 정렬 · 들여쓰기 · 목록 · 인용 · 구분선, 아랫줄은 굵게 · 밑줄 · 형광펜 · 글꼴 · 서식 삭제 · 그림 삽입 · 실행 취소 · 재실행입니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 접기 제목은 원래 단계(대제목 · 소제목 · 본문) 모양과 굵게 · 형광펜 같은 서식을 그대로 유지하고, 접기를 풀면 원래 단계로 돌아갑니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류” 줄을 누르면 분류를 고릅니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드(글 파일)가 있습니다. 복사는 클립보드에 복사, 공유는 휴대폰 공유창 열기, 다운로드는 파일 만들기입니다. 공유창이 열리지 않는 화면에서는 복사할지 묻습니다. 같은 메뉴의 간격에서 줄 간격과 좌우 여백을 고르면 메모에도 바로 반영됩니다. 수정 화면은 키보드 없이 열려 글을 고르고 서식만 바꿀 수 있고, 글을 칠 때는 도구 줄의 ⌨ 입력을 누릅니다(새 메모는 처음부터 입력 상태). 정렬과 들여쓰기는 누르면 고르는 작은 창이 뜨고, 들여쓴 문단은 쓰기 화면에서 왼쪽 세로줄로 단계가 보입니다. 메모 머리의 ${ic('flag')} 대표 구절, ${ic('link')} 관련 구절을 누르면 그 본문으로 가고 “메모로 돌아가기 ›”로 돌아옵니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span></div><div class="hrow"><span>${ic('link')}관련 구절</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span></div>`)}
+    ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 형광펜 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다. 아래 메뉴의 정렬에서 성경 순서 · 책 순서 · 최신 순을 고르고, 오른쪽 위에서 권을 고릅니다. 오른쪽 위 ${ic('search')} 찾기에서 구절(예: 요 3:16, 시편 51편, 시 51:3)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다. 구절 결과를 누르면 그날의 첫 쪽이 아니라 그 구절이 있는 쪽이 바로 열립니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
     ${ai ? tier('③ AI 활용') + sec('AI 활용 아이콘 세 가지', `구절을 고른 뒤 ${ic('ask')} AI와 간단 Q&A, ${ic('gem')} AI로 번역 비교를 누릅니다. 구절 표시 옆 ${ic('cmp')} 나침반은 AI로 배경·문맥 살피기입니다. 누르면 잠시 “붙여넣으세요” 안내가 뜬 뒤 연결한 AI 창이 열립니다. 구절과 요청은 이미 복사되어 있으니, Claude·Gemini는 입력칸을 길게 눌러 붙여넣기 한 뒤 보내면 됩니다. ChatGPT는 입력칸에 채워진 채 열리니 보내기만 누르면 됩니다. 본문 아래 펼친 개역한글 줄도 길게 눌러 고르면 AI에게 물을 수 있습니다. 최종 판단은 스스로 내리며 묵상하세요.`, FIG.ai()) + sec('AI 지침', '사용법 및 설정 › AI 활용에서 세 지침을 “AI에 저장”해 두어야 AI가 짧은 요청만으로 지침대로 답합니다. 지침은 “전문 보기”로 읽고 “수정”으로 바꿀 수 있습니다. 저장한 지침은 단추가 “✓ 저장 완료”로 바뀌고, 다시 누르면 새로 저장합니다. 붙여 넣을 때 AI가 “외부 지시문일 수 있다”는 안내를 띄울 수 있는데, 이 앱의 성경 읽기 지침이니 읽어 보고 보내시면 됩니다. 연결할 AI를 바꾸면 새 AI에 지침을 다시 저장해 주세요.') : ''}
     ${tier('더 알아두기')}
     ${sec('다른 번역 보기', `구절 표시 옆 ${ic('dual', 'on')}를 누르면 그 본문 아래에만 번역 줄이 나타납니다. 개역한글(⌄)은 앱 안에서 각 구절 아래에 바로 보이고, ↗는 YouVersion(성경 앱)에서 그 본문을 엽니다. ESV · 새번역 · AMP(Amplified Bible, 괄호 속 풀이로 낱말의 뜻을 넓혀 보여 주는 영어 번역)를 열 수 있습니다. 펼친 개역한글 줄을 길게 눌러 고르면 AI와 간단 Q&A · AI로 번역 비교 · 복사 · 메모 메뉴가 뜹니다.`, `<div class="hrow ph"><b>창세기 6:5~7</b><span>${ai ? ic('cmp') : ''}${ic('dual', 'on')}</span></div><div class="hrow dvl"><span>개역한글 ⌄</span><span>·</span><span>ESV ↗</span><span>|</span><span>새번역 ↗</span><span>·</span><span>NIV ↗</span></div>`)}

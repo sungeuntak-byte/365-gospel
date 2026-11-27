@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.32';
+const VERSION = '0.9.33';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -832,6 +832,8 @@ class Pager {
   }
   bindTouch() {
     let sx, sy, st, moved, drag = false;
+    // 쪽 넘기기: 손가락 끌기를 앱이 끝까지 받음 (안드로이드 크롬이 끌기를 가로채 「취소」로 되돌리던 문제, 0.9.33)
+    this.box.style.touchAction = this.mode === 'page' ? 'none' : '';
     this.down = e => { if (e.button > 0) return; sx = e.clientX; sy = e.clientY; st = Date.now(); moved = false; drag = false; };
     this.move = e => { // 쪽 넘기기: 손가락을 따라 화면이 움직임
       if (sx == null) return;
@@ -846,7 +848,7 @@ class Pager {
       const dx = e.clientX - sx, dy = e.clientY - sy, dt = Date.now() - st; sx = null;
       if (OWNSEL || hasSel() || sheetOpen() || Date.now() - ovJustClosed < 700 || Date.now() - lastSelAt < 900) { drag = false; return; }
       if (e.target.closest('button,a,.mm,h2.ph.sel,.bx')) return;
-      if (drag) { drag = false; if (Math.abs(dx) > this.W * .18 || (Math.abs(dx) > 40 && dt < 300)) { dx < 0 ? this.next() : this.prev(); if ((dx < 0 && this.page === this.count - 1) || (dx > 0 && this.page === 0)) this.go(this.page); } else this.go(this.page); return; }
+      if (drag) { drag = false; if (Math.abs(dx) > this.W * .12 || (Math.abs(dx) > 40 && dt < 300)) { dx < 0 ? this.next() : this.prev(); if ((dx < 0 && this.page === this.count - 1) || (dx > 0 && this.page === 0)) this.go(this.page); } else this.go(this.page); return; }
       if (!moved && dt < 350) { // 짧게 톡: 양옆은 쪽 넘기기, 가운데만 메뉴 (스크롤에서도 가운데만)
         const W = this.box.clientWidth, x = e.clientX - this.box.getBoundingClientRect().left;
         if (x < W * 0.2) { if (this.mode === 'page') this.prev(); }
@@ -2326,10 +2328,11 @@ function memoPager(startPg = 0) { // 쪽 넘기기: 잘리는 줄은 다음 쪽 
     }
   };
   let eat = 0; const eatClick = e => { if (Date.now() - eat < 450) { e.stopPropagation(); e.preventDefault(); } };
+  body.style.touchAction = 'none'; // 메모 쪽 넘기기도 끌기를 앱이 받음 (0.9.33)
   body.addEventListener('pointerdown', down); body.addEventListener('pointerup', up); body.addEventListener('click', eatClick, true);
   let rt = 0; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { const S = P[page]; window.scrollTo(0, 0); build(); page = Math.max(0, P.findIndex((x, i) => x <= S + 2 && (i === P.length - 1 || P[i + 1] > S + 2))); place(); }, 80); });
   ro.observe(body);
-  MPG = { off: () => { body.removeEventListener('pointerdown', down); body.removeEventListener('pointerup', up); body.removeEventListener('click', eatClick, true); ro.disconnect(); band.remove(); mask.remove(); document.documentElement.classList.remove('mpage'); } };
+  MPG = { off: () => { body.style.touchAction = ''; body.removeEventListener('pointerdown', down); body.removeEventListener('pointerup', up); body.removeEventListener('click', eatClick, true); ro.disconnect(); band.remove(); mask.remove(); document.documentElement.classList.remove('mpage'); } };
 }
 /* 메모 제목: 양쪽 맞춤, 단어는 자르지 않되 줄 간격이 크게 벌어지면 그 제목만 잘림 허용 */
 function fitTitle(h) {

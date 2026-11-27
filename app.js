@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.28';
+const VERSION = '0.9.29';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -547,7 +547,37 @@ async function vToc(kind, vol, fresh) {
 }
 
 /* ---------- 처음 설정 · 지침 카드 ---------- */
-const AI_CHOICES = [['claude', 'Claude'], ['chatgpt', 'ChatGPT'], ['gemini', 'Gemini'], ['none', '활용 안 함']];
+const AI_CHOICES = [['claude', 'Claude'], ['chatgpt', 'ChatGPT'], ['gemini', 'Gemini'], ['ask', '매번 선택'], ['none', '활용 안 함']];
+// 기본 AI가 정해져 있으면 바로, 「매번 선택」이면 고르는 창 (기본 AI 지정도 여기서)
+function pickAI(then) {
+  if (AI[ST.set.ai]) { then(ST.set.ai); return; }
+  const m = $('#modal'), last = ST.lastAI;
+  m.innerHTML = `<div class="card aipick"><b>어느 AI로 열까요?</b><div class="aipk">${['claude', 'chatgpt', 'gemini'].map(k => `<button class="btn ${k === last ? 'dark' : ''}" data-pk="${k}">${AI[k].name}</button>`).join('')}</div>
+    <label class="chk"><input type="checkbox" id="pkdef"> 앞으로 이 AI로 바로 열기(기본 AI로 지정)</label><div class="lab">기본 AI는 사용법 및 설정 › AI 활용에서 바꾸거나 해제(매번 선택)할 수 있습니다.</div><button class="btn" id="pkx">취소</button></div>`;
+  m.hidden = false;
+  $('#pkx').onclick = () => { m.hidden = true; };
+  $$('[data-pk]', m).forEach(b => b.onclick = () => { const k = b.dataset.pk; if ($('#pkdef').checked) { ST.set.ai = k; toast(`기본 AI를 ${AI[k].name}(으)로 정했습니다`); } ST.lastAI = k; save(); m.hidden = true; then(k); });
+}
+function ghash(k) { let h = 0; const s = guideText(k); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; } // 지침이 바뀌면 다시 저장하도록
+// 지침 전문 보기: # 제목·> 인용·목록·**굵게**를 화면에서만 모양으로 (AI에 보내는 원문은 그대로)
+function guideHTML(src) {
+  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const out = []; let list = null, q = null;
+  const flush = () => { if (list) { out.push(`<${list.t}>${list.a.join('')}</${list.t}>`); list = null; } if (q) { out.push(`<blockquote>${q.join('<br>')}</blockquote>`); q = null; } };
+  for (const raw of String(src).split('\n')) {
+    const l = raw.trimEnd(); let m;
+    if (/^>\s?/.test(l)) { if (list) { const q0 = q; q = null; flush(); q = q0; } const t = l.replace(/^>\s?/, ''); q = q || []; if (t) q.push(inl(t)); else if (q.length) q.push(''); continue; }
+    if (q) { const q0 = q; q = null; out.push(`<blockquote>${q0.filter((x, i, a) => x || (i && i < a.length - 1)).join('<br>')}</blockquote>`); }
+    if (!l.trim()) { flush(); continue; }
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { flush(); out.push(`<div class="gh${m[1].length}">${inl(m[2])}</div>`); continue; }
+    if ((m = l.match(/^\*\*([^*]+)\*\*$/))) { flush(); out.push(`<div class="gh5">${esc(m[1])}</div>`); continue; }
+    if ((m = l.match(/^(\s*)-\s+(.*)$/))) { if (!list || list.t !== 'ul') { flush(); list = { t: 'ul', a: [] }; } list.a.push(`<li>${inl(m[2])}</li>`); continue; }
+    if ((m = l.match(/^\s+(\d+)\.\s+(.*)$/))) { if (list && list.t === 'ul' && list.a.length) { const last = list.a.pop(); list.a.push(last.replace(/<\/li>$/, '') + `<ol class="gnum"><li value="${m[1]}">${inl(m[2])}</li></ol></li>`); continue; } }
+    flush(); out.push(`<p>${inl(l.trim())}</p>`);
+  }
+  if (q) out.push(`<blockquote>${q.join('<br>')}</blockquote>`), q = null; flush();
+  return out.join('').replace(/<\/ol><\/li><li><ol class="gnum">/g, '');
+}
 const AI_HOME = { claude: 'https://claude.ai/new', chatgpt: 'https://chatgpt.com/', gemini: 'https://gemini.google.com/app' };
 const GUIDE_ORDER = [['bcs', 'AI로 배경·문맥 살피기 지침'], ['qa', 'AI와 간단 Q&A 지침'], ['tc', 'AI로 번역 비교 지침']];
 const GUIDE_PRE = '아래는 내가 성경 묵상을 위해 직접 정한 작업 지침이야. 기억해 두고, 내가 요청할 때 이대로 답해 줘.\n\n';
@@ -557,33 +587,36 @@ function guideCards() {
   const ge = ST.guideEdit || {}, an = AI[ST.set.ai] ? AI[ST.set.ai].name : '';
   return GUIDE_ORDER.filter(([k]) => D.guides[k]).map(([k, t]) => {
     const prev = guideText(k).split('\n').map(x => x.replace(/^#+\s*/, '').trim()).filter(Boolean).slice(1, 4).join(' ');
-    const sv = ST.guideSaved[k], ok = !!sv && (!sv.ai || sv.ai === ST.set.ai);
+    const sv = ST.guideSaved[k], same = !!sv && sv.h === ghash(k), ok = same && (!AI[ST.set.ai] || !sv.ai || sv.ai === ST.set.ai);
     return `<div class="gcard"><div class="gh"><b>${t}</b>${ge[k] ? '<span class="gbadge">수정본</span>' : ''}</div>
       <div class="gprev">${esc(prev)}</div>
       <div class="gbtns"><button class="gb" data-gv="${k}">전문 보기</button><button class="gb" data-ge="${k}">수정</button><button class="gb dark ${ok ? 'done' : ''}" data-gs="${k}">${ok ? '<span class="cb"></span>저장 완료' : 'AI에 저장'}</button></div>
-      <div class="gfoot"><span>${sv ? `마지막 저장 ${fmtDate(typeof sv === 'number' ? sv : sv.t)}${sv.ai && AI[sv.ai] ? ' · ' + AI[sv.ai].name : ''}` : '아직 저장하지 않음'}</span>${ge[k] ? `<button data-gr="${k}">초기화</button>` : ''}</div></div>`;
+      <div class="gfoot"><span>${sv ? (same ? `마지막 저장 ${fmtDate(typeof sv === 'number' ? sv : sv.t)}${sv.ai && AI[sv.ai] ? ' · ' + AI[sv.ai].name : ''}` : '지침이 바뀌었습니다 · 다시 저장해 주세요') : '아직 저장하지 않음'}</span>${ge[k] ? `<button data-gr="${k}">초기화</button>` : ''}</div></div>`;
   }).join('');
 }
 function bindGuideCards(redraw) {
-  $$('[data-gs]').forEach(b => b.onclick = () => { if (b.classList.contains('done')) { toast('이미 저장했습니다'); return; } saveGuide(b.dataset.gs); redraw && setTimeout(redraw, 300); });
+  $$('[data-gs]').forEach(b => b.onclick = () => { if (b.classList.contains('done')) { toast('이미 저장했습니다'); return; } saveGuide(b.dataset.gs, redraw); });
   $$('[data-gv]').forEach(b => b.onclick = () => {
     const k = b.dataset.gv, m = $('#modal');
-    m.innerHTML = `<div class="card gview"><b>${GUIDE_ORDER.find(x => x[0] === k)[1]}</b><div class="gfull">${esc(guideText(k))}</div><button class="btn dark" id="gvc">닫기</button></div>`;
+    m.innerHTML = `<div class="card gview"><b>${GUIDE_ORDER.find(x => x[0] === k)[1]}</b><div class="gfull md">${guideHTML((ST.guideEdit || {})[k] || D.guides[k] || '')}</div><button class="btn dark" id="gvc">닫기</button></div>`;
     m.hidden = false; $('#gvc').onclick = () => { m.hidden = true; };
   });
   $$('[data-ge]').forEach(b => b.onclick = () => {
     const k = b.dataset.ge, m = $('#modal');
-    m.innerHTML = `<div class="card gview"><div class="ghead"><button id="gec" aria-label="닫기">${icon('x')}</button><b>${GUIDE_ORDER.find(x => x[0] === k)[1]} 수정</b><button id="ges" class="topsave" aria-label="저장">${icon('check')}</button></div><textarea class="field gedit" id="get">${esc(guideText(k))}</textarea><div class="lab">고친 뒤에는 “AI에 저장”을 다시 눌러야 AI에 반영됩니다.</div></div>`;
+    m.innerHTML = `<div class="card gview"><div class="ghead"><button id="gec" aria-label="닫기">${icon('x')}</button><b>${GUIDE_ORDER.find(x => x[0] === k)[1]} 수정</b><button id="ges" class="topsave" aria-label="저장">${icon('check')}</button></div><textarea class="field gedit" id="get">${esc(guideText(k))}</textarea><div class="lab gnote">고친 뒤에는 “AI에 저장”을 다시 눌러야 AI에 반영됩니다.</div></div>`;
     m.hidden = false;
     $('#gec').onclick = () => { m.hidden = true; };
     $('#ges').onclick = () => { const v = $('#get').value.trim(); ST.guideEdit = ST.guideEdit || {}; if (v && v !== String(D.guides[k]).replace(/\*\*/g, '').trim()) ST.guideEdit[k] = v; else delete ST.guideEdit[k]; if (ST.guideSaved) delete ST.guideSaved[k]; save(); m.hidden = true; toast('지침을 고쳤습니다'); redraw && redraw(); };
   });
   $$('[data-gr]').forEach(b => b.onclick = () => { if (!confirm('고친 지침을 지우고 원래 지침으로 되돌릴까요?')) return; delete ST.guideEdit[b.dataset.gr]; if (ST.guideSaved) delete ST.guideSaved[b.dataset.gr]; save(); redraw && redraw(); });
 }
-function saveGuide(k) {
-  copy(GUIDE_PRE + guideText(k));
-  ST.guideSaved[k] = { t: Date.now(), ai: ST.set.ai }; save();
-  aiGo(AI[ST.set.ai] ? AI[ST.set.ai].name : 'AI', AI_HOME[ST.set.ai] || AI_HOME.claude, PASTE_TIP + ' 지침을 기억해 두라는 말이 함께 들어 있습니다.');
+function saveGuide(k, redraw) {
+  pickAI(a => {
+    copy(GUIDE_PRE + guideText(k));
+    ST.guideSaved[k] = { t: Date.now(), ai: a, h: ghash(k) }; save();
+    aiGo(AI[a].name, AI_HOME[a], PASTE_TIP + ' 지침을 기억해 두라는 말이 함께 들어 있습니다.');
+    redraw && setTimeout(redraw, 300);
+  });
 }
 function aiGo(name, url, tip) { // 앱 화면을 살짝 흐리며 안내 → AI 창으로
   let f = $('#aifade'); if (!f) { f = document.createElement('div'); f.id = 'aifade'; f.className = 'aifade'; document.body.appendChild(f); }
@@ -601,7 +634,7 @@ function vSetup() {
   if (step === 1) body = `
     <p class="sdesc">처음 한 번만 정합니다. 나중에 설정에서 언제든 바꿀 수 있습니다.</p>
     <h3>올해 읽을 권</h3>${segs('vol', [[1, '제1권'], [2, '제2권'], [3, '제3권']])}
-    <h3>연결할 AI</h3>${segs('ai', AI_CHOICES)}<p class="sdesc">본문의 배경·문맥 살피기, 간단한 질문과 답, 번역 비교를 AI에게 요청할 때 연결할 AI를 골라 주세요. “활용 안 함”을 고르면 AI 활용 아이콘이 모두 숨겨집니다. 연결할 AI는 나중에 <span class="pathband">설정 › AI 활용</span>에서 언제든 바꿀 수 있습니다.</p>
+    <h3>연결할 AI</h3>${segs('ai', AI_CHOICES).replace('class="seg"', 'class="seg wrap ai5"')}<p class="sdesc">본문의 배경·문맥 살피기, 간단한 질문과 답, 번역 비교를 AI에게 요청할 때 연결할 AI를 골라 주세요. “매번 선택”을 고르면 AI를 쓸 때마다 고르고, 그때 기본 AI로 지정할 수도 있습니다. “활용 안 함”을 고르면 AI 활용 아이콘이 모두 숨겨집니다. 연결할 AI는 나중에 <span class="pathband">설정 › AI 활용</span>에서 언제든 바꿀 수 있습니다.</p>
     <h3>읽는 방식</h3>${segs('mode', [['page', '쪽 넘기기'], ['scroll', '스크롤']])}
     <h3>본문 글자 크기</h3><input type="range" min="15" max="28" step="1" value="${s.fs}" id="fs">
     <div class="preview">태초에 하나님이 천지를 창조하시니라 땅이 혼돈하고 공허하며 흑암이 깊음 위에 있고 하나님의 영은 수면 위에 운행하시니라</div>
@@ -1251,10 +1284,12 @@ function shareFail(text) { // 공유창을 못 열면 사용자가 직접 고르
 }
 function openAI(prompt) {
   if (ST.set.ai === 'none') { toast('AI를 활용하지 않도록 설정되어 있습니다. 설정 › AI 활용에서 바꿀 수 있습니다.'); return; }
-  const a = AI[ST.set.ai] || AI.claude;
   hideSheet(); getSelection().removeAllRanges();
-  if (ST.set.ai === 'chatgpt') { aiGo(a.name, a.url + encodeURIComponent(prompt), '보내기만 누르면 됩니다.'); return; } // ChatGPT: 입력칸에 채워진 채 열림
-  copy(prompt); aiGo(a.name, AI_HOME[ST.set.ai] || AI_HOME.claude, PASTE_TIP); // Claude·Gemini: 붙여넣기 (경고창 없이)
+  pickAI(k => {
+    const a = AI[k];
+    if (k === 'chatgpt') { aiGo(a.name, a.url + encodeURIComponent(prompt), '보내기만 누르면 됩니다.'); return; } // ChatGPT: 입력칸에 채워진 채 열림
+    copy(prompt); aiGo(a.name, AI_HOME[k], PASTE_TIP); // Claude·Gemini: 붙여넣기 (경고창 없이)
+  });
 }
 
 /* ---------- 권 화면 (진도표 + 목차) ---------- */
@@ -2540,7 +2575,7 @@ function vSet() {
       <div class="row"><button class="btn dark" id="bk">${icon('down')}백업 파일 내보내기</button><button class="btn" id="rs">${icon('up')}불러오기</button></div>
       <input type="file" id="rf" accept="application/json,.json" hidden></div>
     <h3 id="aisec">AI 활용</h3><div class="card">
-      <div class="lab">연결할 AI</div>${segs('ai', AI_CHOICES)}
+      <div class="lab">연결할 AI (기본 AI)</div>${segs('ai', AI_CHOICES).replace('class="seg"', 'class="seg wrap ai5"')}
       ${s.ai === 'none' ? '<div class="small">AI 활용 아이콘이 모두 숨겨져 있습니다.</div>' : `<div class="small">AI를 바꾸었다면, 새 AI에는 지침이 없으니 아래 세 지침을 다시 “AI에 저장”해 주세요. AI의 기억 기능(메모리)이 켜져 있어야 다음 대화에서도 기억합니다.</div><div id="gcs">${guideCards()}</div>`}</div>
     <h3>앱 정보</h3><div class="card small">
       <span id="ver">${APPNAME}</span>${D.memos.length ? ` · 개인 메모 ${D.memos.length}편` : ''} <span class="verno">· 버전 ${VERSION}</span><br>
@@ -2554,7 +2589,7 @@ function vSet() {
   $$('.seg').forEach(g => g.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const k = g.dataset.k;
     s[k] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; $$('button', g).forEach(x => x.classList.toggle('on', x === b));
-    save(); applyView(); if (k === 'vol') await loadVol(s.vol); if (k === 'ai') { vSet(); if (s.ai !== 'none') { toast(`연결할 AI를 ${AI[s.ai].name}(으)로 바꾸었습니다. 아래 지침을 새 AI에 저장해 주세요.`, 4200); setTimeout(() => { const a = $('#aisec'); if (a) a.scrollIntoView({ block: 'start' }); }, 50); } }
+    save(); applyView(); if (k === 'vol') await loadVol(s.vol); if (k === 'ai') { vSet(); if (s.ai !== 'none') { toast(AI[s.ai] ? `연결할 AI를 ${AI[s.ai].name}(으)로 바꾸었습니다. 아래 지침을 새 AI에 저장해 주세요.` : 'AI를 쓸 때마다 고르는 창이 뜹니다. 고를 때 기본 AI로 지정할 수도 있습니다.', 4200); setTimeout(() => { const a = $('#aisec'); if (a) a.scrollIntoView({ block: 'start' }); }, 50); } }
   }));
   $('#ny').onchange = e => { s.newYear = e.target.checked; save(); };
 
@@ -2648,7 +2683,7 @@ function vHelp() {
     ${sec('구절 고르기 · 표시', `구절을 길게 누르면 그 낱말이 골라지고, 손을 떼지 않고 그대로 끌면 원하는 데까지 넓어집니다. 손을 떼면 아래에 메뉴가 뜹니다. 휴대폰의 복사·검색 메뉴는 뜨지 않습니다. 한 절 전체는 메뉴 오른쪽 위 [구절 전체]로 고릅니다. 다시 고르려면 다시 길게 누르면 됩니다. 윗줄은 ${ic('hl')} 하이라이트, <b>U</b> 밑줄, <b>B</b> 진하게, ${ic('er')} 삭제, 아랫줄은 ${ic('memo')} 메모, ${ic('copy')} 복사, ${ic('share')} 공유입니다. 서식은 눌러도 메뉴가 닫히지 않아 연달아 고를 수 있습니다. 일자별에서 하든 주제별에서 하든 같은 자리에 남습니다.`, FIG.mark())}
     ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 위에 제목과 분류 줄, 아래(키보드 바로 위)에 도구 한 줄이 있습니다. 도구 줄은 실행 취소 · 하이라이트 · 진하게 · 밑줄 · ⋯ 이고, 지금 적용된 서식은 진하게 표시됩니다. ⋯를 누르면 패널이 열립니다. 글자 줄은 글꼴 · 글자색 · 서식 제거, 문단 줄은 단계 · 정렬 · 문단 모양 · 간격 · 잘림 허용, 넣기 줄은 목록 · 인용 · 구분선 · 그림, 편집 줄은 잘라내기 · 복사 · 붙여넣기 · 모두 선택 · 다시 실행입니다. 작은 창은 누른 아이콘 가까이 뜨고, 지금 값에는 ✓가 붙습니다. 단계는 제목 1 · 제목 2 · 제목 3 · 본문 1 · 본문 2(각주용 작은 글)이고 문단 단위로 바뀝니다. 문단 모양에서는 첫 줄과 문단 전체를 따로, ◀ ▶를 누를 때마다 한 글자 폭씩 움직입니다(문단 전체는 화면 폭의 절반까지). 간격은 메모 읽기의 줄 간격 · 여백과 같은 값이라 함께 바뀝니다. 잘림 허용은 한글 단어가 줄 끝에서 잘려도 되는지를 메모마다 따로 정하고, 쓰기 화면에 바로 보입니다. 붙여넣기 단추는 휴대폰에 따라 처음 한 번 클립보드 권한을 물을 수 있고, 안 되면 본문을 길게 눌러 붙여 넣으면 됩니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 접기 제목은 원래 단계(대제목 · 소제목 · 본문) 모양과 진하게 · 하이라이트 같은 서식을 그대로 유지하고, 접기를 풀면 원래 단계로 돌아갑니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류 … 선택 ›” 줄을 누르면 분류를 선택합니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드(글 파일)가 있습니다. 복사는 클립보드에 복사, 공유는 휴대폰 공유창 열기, 다운로드는 파일 만들기입니다. 공유창이 열리지 않는 화면에서는 복사할지 묻습니다. 같은 메뉴의 간격에서 줄 간격과 좌우 여백을 고르면 메모에도 바로 반영됩니다. 본문을 누르면 바로 키보드가 뜹니다. 분류 줄 오른쪽 “입력 중” 단추를 누르면 키보드가 닫히고 “입력 끔”이 되어, 본문을 눌러도 키보드 없이 글을 고르고 서식만 바꿀 수 있습니다. 다시 누르면 입력이 켜집니다. 문단 전체를 들여쓴 곳은 쓰기 화면에서 왼쪽 세로줄로 보입니다. 쓰기 화면의 “구절 … 연결 ›” 줄을 누르면 구절 연결 창이 열립니다. “창 7:19”, “요 3:16~18”처럼 입력하거나 책 → 장 → 절을 눌러 연결하고, 처음 연결한 구절이 ${ic('flag')} 대표 구절, 나머지는 ${ic('link')} 관련 구절이 됩니다. 관련 구절은 접혀 있어 개수와 앞의 두 구절만 보이고, 펼치면 구절을 눌러 대표 구절로 바꾸거나 ✕로 뺄 수 있습니다. “본문 속 구절 찾기”는 써 둔 글에서 구절 표기를 찾아 고르게 하고, AI 답을 붙여 넣으면 글 속 구절을 후보로 찾아 아래에 알려 줍니다(누르면 확인 후 연결). 앱에 없는 구절은 다른 구절에 잇지 않고 외부 참조로 권·장·절만 보관합니다. 외부 참조는 회색으로 보이고, 누르면 ${ic('copy')} 구절 위치 복사와 ${ic('websearch')} 구글에서 보기(“개역개정 4판”을 붙여 찾음)가 뜹니다. 구글 화면의 AI 요약 본문은 틀릴 때도 있으니 한 번 확인하는 것이 좋습니다. 메모 머리의 대표 구절 줄(오른쪽 ›)과 관련 구절을 누르면 그 구절이 있는 쪽으로 가고, 위의 “메모로 돌아가기 ›”로 돌아옵니다. 본문으로 가면 위쪽이 메모 띠 하나로 바뀝니다. 맨 위 줄은 ‹와 메모 제목(누르면 메모로 돌아감), 그 아래는 관련 구절 칩(지금 보는 구절은 진하게), 칩 아래 오른쪽 작은 글씨는 지금 본문의 권과 날짜입니다. 띠 안의 칩을 누르면 그 구절로 바로 옮겨 가고, ‹ 한 번으로 메모에 돌아옵니다. 메모 화면에는 아래 메뉴가 없고, 위 왼쪽 ‹는 들어온 곳(본문에서 왔다면 그 본문)으로, 제목 옆 “| 목차”는 메모 목록으로 갑니다. 메모 목록 오른쪽 위 정렬 아이콘으로 구절 순서 · 최신 순을 고르고, 목록 맨 아래 “최근 읽은 곳”을 누르면 마지막으로 읽던 메모의 그 자리로 이어 읽습니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span><span>›</span></div><div class="hrow"><span>${ic('link')}관련 구절 5</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span><span>외 3 ⌄</span></div><div class="hrow"><span class="pastef" style="color:#8a8f96">욥 38:4</span><span>${ic('copy')}</span><span>${ic('websearch')}</span></div>`)}
     ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 하이라이트 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다(목록에서는 표시 서식 없이 보통 글자로 보이고, 누르면 그 자리로 갑니다). 맨 위에서 전체 · 권별 · 주제별 범위를 고릅니다. 권별은 제1·2·3권, 주제별은 일곱 주제가 펼쳐지고, 주제를 고르면 목록이 접혀 고른 주제만 남습니다(다시 누르면 펼침). 오른쪽 위 ${ic('sort')} 정렬에서 성경 순서 · 책 순서 · 최신 순을 고릅니다. 아래 메뉴의 ${ic('search')} 찾기에서 구절(예: 요 3:16, 시편 51편, 시 51:3)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다. 구절 결과를 누르면 그날의 첫 쪽이 아니라 그 구절이 있는 쪽이 바로 열립니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
-    ${ai ? tier('③ AI 활용') + sec('AI 활용 아이콘 세 가지', `구절을 고른 뒤 ${ic('ask')} AI와 간단 Q&A, ${ic('gem')} AI로 번역 비교를 누릅니다. 구절 표시 옆 ${ic('cmp')} 나침반은 AI로 배경·문맥 살피기입니다. 누르면 잠시 “붙여넣으세요” 안내가 뜬 뒤 연결한 AI 창이 열립니다. 구절과 요청은 이미 복사되어 있으니, Claude·Gemini는 입력칸을 길게 눌러 붙여넣기 한 뒤 보내면 됩니다. ChatGPT는 입력칸에 채워진 채 열리니 보내기만 누르면 됩니다. 본문 아래 펼친 개역한글 줄도 길게 눌러 고르면 AI에게 물을 수 있습니다. 최종 판단은 스스로 내리며 묵상하세요.`, FIG.ai()) + sec('AI 지침', '사용법 및 설정 › AI 활용에서 세 지침을 “AI에 저장”해 두어야 AI가 짧은 요청만으로 지침대로 답합니다. 지침은 “전문 보기”로 읽고 “수정”으로 바꿀 수 있습니다. 저장한 지침은 단추가 “✓ 저장 완료”로 바뀌고, 다시 누르면 새로 저장합니다. 붙여 넣을 때 AI가 “외부 지시문일 수 있다”는 안내를 띄울 수 있는데, 이 앱의 성경 읽기 지침이니 읽어 보고 보내시면 됩니다. 연결할 AI를 바꾸면 새 AI에 지침을 다시 저장해 주세요.') : ''}
+    ${ai ? tier('③ AI 활용') + sec('AI 활용 아이콘 세 가지', `구절을 고른 뒤 ${ic('ask')} AI와 간단 Q&A, ${ic('gem')} AI로 번역 비교를 누릅니다. 구절 표시 옆 ${ic('cmp')} 나침반은 AI로 배경·문맥 살피기입니다. 누르면 잠시 “붙여넣으세요” 안내가 뜬 뒤 연결한 AI 창이 열립니다. 구절과 요청은 이미 복사되어 있으니, Claude·Gemini는 입력칸을 길게 눌러 붙여넣기 한 뒤 보내면 됩니다. ChatGPT는 입력칸에 채워진 채 열리니 보내기만 누르면 됩니다. 본문 아래 펼친 개역한글 줄도 길게 눌러 고르면 AI에게 물을 수 있습니다. 최종 판단은 스스로 내리며 묵상하세요.`, FIG.ai()) + sec('AI 지침', '사용법 및 설정 › AI 활용에서 세 지침을 “AI에 저장”해 두어야 AI가 짧은 요청만으로 지침대로 답합니다. 지침은 “전문 보기”로 읽고 “수정”으로 바꿀 수 있습니다. 저장한 지침은 단추가 “✓ 저장 완료”로 바뀌고, 다시 누르면 새로 저장합니다. 붙여 넣을 때 AI가 “외부 지시문일 수 있다”는 안내를 띄울 수 있는데, 이 앱의 성경 읽기 지침이니 읽어 보고 보내시면 됩니다. 연결할 AI를 바꾸면 새 AI에 지침을 다시 저장해 주세요. 연결할 AI를 “매번 선택”으로 두면 AI를 쓸 때마다 고르는 창이 뜨고, 그 창에서 기본 AI로 지정할 수도 있습니다(해제는 설정에서 “매번 선택”). 앱이 지침을 새로 고치면 카드에 “지침이 바뀌었습니다 · 다시 저장해 주세요”가 뜹니다. 내가 수정한 지침은 앱이 바뀌어도 그대로 남습니다. 전문 보기에서는 제목·인용·목록이 모양대로 보이고, AI에 보내는 글은 원문 그대로입니다.') : ''}
     ${tier('더 알아두기')}
     ${sec('다른 번역 보기', `구절 표시 옆 ${ic('dual', 'on')}를 누르면 그 본문 아래에만 번역 줄이 나타납니다. 개역한글(⌄)은 앱 안에서 각 구절 아래에 바로 보이고, ↗는 YouVersion(성경 앱)에서 그 본문을 엽니다. ESV · 새번역 · AMP(Amplified Bible, 괄호 속 풀이로 낱말의 뜻을 넓혀 보여 주는 영어 번역)를 열 수 있습니다. 펼친 개역한글 줄을 길게 눌러 고르면 AI와 간단 Q&A · AI로 번역 비교 · 복사 · 메모 메뉴가 뜹니다.`, `<div class="hrow ph"><b>창세기 6:5~7</b><span>${ai ? ic('cmp') : ''}${ic('dual', 'on')}</span></div><div class="hrow dvl"><span>개역한글 ⌄</span><span>·</span><span>ESV ↗</span><span>|</span><span>새번역 ↗</span><span>·</span><span>NIV ↗</span></div>`)}
     ${sec('더 깊고 넓게 읽기', '어떤 날은 읽기 완료 아래에 “더 깊고 넓게 읽기” 칸이 있습니다. 누르면 그날 말씀과 이어지는 긴 본문이 펼쳐집니다. 읽기 완료와는 따로입니다. 그 아래 “＋ 더 깊고 넓게 읽기에 구절 추가”로 자주 묵상할 구절을 직접 넣을 수 있습니다. 구절 위치(예: 룻 1:16~18)를 적고 성경 앱 등에서 복사한 본문을 붙여 넣으면 되고, “16 … 17 …”처럼 절 번호가 있으면 절마다 나뉩니다. 내가 넣은 구절은 “내가 넣은 구절” 표시가 붙고, 펼친 본문 끝의 “수정 · 삭제”로 고칩니다. 이 휴대폰에만 저장되고 백업 파일에 함께 들어가며, 표시 · 메모 · 구절 연결도 앱에 있던 본문과 똑같이 됩니다. 메모에 외부 참조로 보관해 둔 구절을 넣으면 그 메모와 저절로 이어집니다. 나중에 같은 구절이 앱 업데이트로 들어오면 내 구절은 지우지 않고 “앱에 이미 들어 있는 것”으로 알려 주고, 메모 연결은 앱 본문 쪽으로 옮깁니다.', `<div class="hrow deepf"><span>더 깊고 넓게 읽기 · 창 7</span><span>⌄</span></div>`)}

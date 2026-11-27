@@ -1437,3 +1437,6 @@ body[data-theme="bright"] .bar .tsep{background:rgba(0,0,0,.25)}
 .card.dtoc .crow{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-weight:700;color:var(--navy)}
 .card.dtoc .cbody{border-top:1px solid var(--line)}
 .card.dtoc .tag.mine{font-size:10.5px;padding:0 6px;vertical-align:1px}
+
+/* 0.9.32: 문단 전체 띄우기는 여백만 (왼쪽 선은 인용에만) */
+.mbody.ed .ind,.mbody.ed .ind2,.mbody.ed .ind3,.mbody.ed [style*="padding-left"]{box-shadow:none}

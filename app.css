@@ -1411,3 +1411,21 @@ body[data-theme="bright"] .bar .tsep{background:rgba(0,0,0,.25)}
 .gfull.md blockquote{margin:6px 0 10px;padding:6px 10px;border-left:3px solid var(--sand,#c9a36b);background:rgba(154,107,60,.07);border-radius:0 6px 6px 0;text-align:left}
 .gfull.md b{color:var(--navy)}
 .gnote{text-align:center}
+
+/* ---------- 0.9.30 (4-3단계): 첫 안내 상자 · 내보내기 고르기 ---------- */
+.tipbox{position:fixed;left:12px;right:12px;top:calc(58px + var(--safe-t));z-index:40;max-width:520px;margin:0 auto;background:#fffdf8;border:1px solid #e3d6c3;border-left:4px solid var(--sand,#c9a36b);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:10px 12px 8px;font-family:var(--sans);animation:tipin .25s ease}
+@keyframes tipin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.tipbox .tiph{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tipbox .tiph b{font-size:15px;color:var(--navy)}
+.tipbox .tipx{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:#8a9099}
+.tipbox .tipx svg.i{width:18px;height:18px}
+.tipbox ul{margin:4px 0 6px;padding-left:1.1em;font-size:13.5px;line-height:1.6;color:var(--ink)}
+.tipbox li{margin:2px 0}
+.tipbox .tipb{display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap}
+.tipbox .tipb button{font-size:13px;padding:6px 10px;border-radius:8px}
+.tipbox .tipno{color:#8a9099;margin-right:auto}
+.tipbox .tipgo{color:var(--navy);border:1px solid var(--line);background:#fff}
+.tipbox .tipok{background:var(--navy);color:#fff;font-weight:700}
+.modal .card.outpick{gap:12px}
+.outpick .lab{text-align:center}
+.outpick .aipk .btn{gap:6px}

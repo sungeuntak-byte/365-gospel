@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.29';
+const VERSION = '0.9.30';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -409,7 +409,7 @@ function route() {
   if (OV) { const o = OV; OV = null; o.el.hidden = true; if (o.onClose) o.onClose(); }
   hideSheet();
   if (pager) { pager.destroy(); pager = null; }
-  memoPagerOff(); document.documentElement.classList.remove('edlock');
+  memoPagerOff(); document.documentElement.classList.remove('edlock'); tipHide();
   const h = location.hash.replace(/^#\/?/, '');
   const [path, qs] = h.split('?');
   const seg = path.split('/'), q0 = new URLSearchParams(qs || '');
@@ -419,6 +419,7 @@ function route() {
   const q = new URLSearchParams(qs || '');
   window.scrollTo(0, 0);
   if (!ST.set.setupDone && seg[0] !== 'setup' && seg[0] !== 'help' && seg[0] !== 'tour') return go('#/setup', true);
+  { const tk = { edit: 'g3', memo: 'g4', col: 'g5' }[seg[0]]; if (tk) { const at = location.hash; setTimeout(() => { if (location.hash === at) tipShow(tk); }, 900); } }
   switch (seg[0]) {
     case 'setup': return vSetup();
     case 'today': return go(`#/read/${todayDayId()}`, true);
@@ -903,7 +904,7 @@ async function vRead(id, at, fromMemo, deepX, topic) {
   fl._t = T1;
   bindFlow(fl, day, () => { const a = pager && pager.anchor(); vRead(id, a ? `${a.dataset.pid}:${a.dataset.v}` : null, fromMemo, deepX, topic); });
   if ($('#mband')) bindBand();
-  if (!ST.tips.read6) { ST.tips.read6 = 1; save(); toast('화면 가운데를 톡 누르면 읽기 메뉴가, 구절을 길게 누른 채 끌면 구절 메뉴가 나타납니다', 5200); }
+  setTimeout(() => tipShow('g1'), 700);
 }
 /* 책 속 가운데를 누르면 뜨는 메뉴 (MRAe 모양): 아이콘 5개 · 누른 것만 펼침 */
 let RP_TAB = '';
@@ -996,7 +997,7 @@ document.addEventListener('touchend', () => { touching = false; }, { passive: tr
 document.addEventListener('touchcancel', () => { touching = false; }, { passive: true });
 function hasSel() { const s = getSelection(); return s && !s.isCollapsed && s.toString().trim().length > 0; }
 function sheetOpen() { return !$('#sheet').hidden; }
-function showSheet() { openOverlay($('#sheet'), sheetCleanup); $('#toast').hidden = true; }
+function showSheet() { openOverlay($('#sheet'), sheetCleanup); $('#toast').hidden = true; setTimeout(() => tipShow('g2'), 250); }
 function sheetCleanup() { ghostOut($('#sheet')); SH_POP = ''; const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; s.classList.remove('dk', 'attop'); $$('h2.ph.sel').forEach(h => h.classList.remove('sel')); selInfo = null; selHeld = false; clearTimeout(holdT); try { CSS.highlights && CSS.highlights.delete('pick'); } catch (e) {} }
 function hideSheet() { if (OV && OV.el === $('#sheet')) closeOverlay(); else sheetCleanup(); }
 // 고른 뒤 잠시 그대로 두면 휴대폰 선택(과 휴대폰 메뉴)을 풀고 앱 색으로만 표시해 둠
@@ -1285,6 +1286,7 @@ function shareFail(text) { // 공유창을 못 열면 사용자가 직접 고르
 function openAI(prompt) {
   if (ST.set.ai === 'none') { toast('AI를 활용하지 않도록 설정되어 있습니다. 설정 › AI 활용에서 바꿀 수 있습니다.'); return; }
   hideSheet(); getSelection().removeAllRanges();
+  if (tipShow('g6', { goSet: 1, done: () => openAI(prompt) })) return;
   pickAI(k => {
     const a = AI[k];
     if (k === 'chatgpt') { aiGo(a.name, a.url + encodeURIComponent(prompt), '보내기만 누르면 됩니다.'); return; } // ChatGPT: 입력칸에 채워진 채 열림
@@ -1553,8 +1555,9 @@ async function vMemo(id) {
   fitTitle($('.memo > h1')); setTimeout(() => { memoPager(back ? back.pg : 0); if (back && (ST.set.mmode || 'scroll') !== 'page') window.scrollTo(0, back.y); }, 50);
   const text = () => `${m.title || ''}\n${(m.anchors || []).map(a => a.ref).join(', ')}\n\n${$('#mb').innerText}`.trim();
   $('#mcopy').onclick = () => { copy(text()); toast('메모를 복사했습니다'); };
-  MEMO_DL = () => { const t = text(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' })); a.download = `${(m.title || '메모').replace(/[\\/:*?"<>|]/g, '').slice(0, 40)}.txt`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('메모를 글 파일로 내려받았습니다'); };
-  $('#mshare').onclick = () => share(text());
+  const wsrc = () => [htmlOf(m), [(m.anchors || []).length ? (m.ref || m.anchors[0].ref) : '', memoDates(m)].filter(Boolean).join(' · ')];
+  MEMO_DL = () => memoOut('dl', m, text, wsrc);
+  $('#mshare').onclick = () => memoOut('share', m, text, wsrc);
   if ($('#mdel')) $('#mdel').onclick = async () => { if (!confirm('이 메모를 삭제할까요? 되돌릴 수 없습니다.')) return; UM = UM.filter(x => x.id !== m.id); await saveUM(); go('#/memos', true); };
   memoEnhance(m);
 }
@@ -2447,11 +2450,13 @@ function bindMemoMenuBtns() {
     }
     if (k === 'share') {
       const body = `“${txt.trim()}”\n— ${m.title || '메모'} (${APPNAME})`;
-      const p = memoPanel(`<div class="prow"><button class="ptxt" data-s="share">공유하기</button><button class="ptxt" data-s="copy">복사</button><button class="ptxt" data-s="doc">Word(.doc)</button><button class="ptxt" data-s="txt">텍스트(.txt)</button></div>`);
+      let frag = null; try { frag = getSelection().getRangeAt(0).cloneContents(); } catch (e) { }
+      const p = memoPanel(`<div class="prow"><button class="ptxt" data-s="share">공유하기</button><button class="ptxt" data-s="copy">복사</button><button class="ptxt" data-s="doc">Word(.docx)</button><button class="ptxt" data-s="txt">텍스트(.txt)</button></div>`);
       $$('[data-s]', p).forEach(c => c.onclick = () => {
         const s = c.dataset.s;
         if (s === 'share') share(body); else if (s === 'copy') { copy(body); toast('복사했습니다'); }
-        else { const isDoc = s === 'doc', blob = new Blob([isDoc ? `<html><head><meta charset="utf-8"></head><body><p>${esc(body).replace(/\n/g, '<br>')}</p></body></html>` : body], { type: isDoc ? 'application/msword' : 'text/plain' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${(m.title || '메모').slice(0, 30)}-발췌.${isDoc ? 'doc' : 'txt'}`; document.body.appendChild(a); a.click(); a.remove(); }
+        else if (s === 'doc') { const fr = frag; (async () => { try { const div = document.createElement('div'); if (fr) div.appendChild(fr); else div.textContent = txt; const b = await DOCX.build(`${m.title || '메모'} (발췌)`, `${APPNAME} · ${memoDates(m)}`, div); saveBlob(b, fileName(`${(m.title || '메모').slice(0, 30)}-발췌`, 'docx')); toast('Word 파일(.docx)로 내려받았습니다'); } catch (e) { toast('Word 파일을 만들지 못했습니다'); } })(); }
+        else { saveBlob(new Blob([body], { type: 'text/plain;charset=utf-8' }), fileName(`${(m.title || '메모').slice(0, 30)}-발췌`, 'txt')); toast('글 파일(.txt)로 내려받았습니다'); }
         getSelection().removeAllRanges(); hideMemoMenu();
       });
     }
@@ -2564,7 +2569,8 @@ function vSet() {
     <h3>앱 시작 및 읽기 설정</h3><div class="card">
       <label class="chk"><input type="checkbox" id="intro" ${s.intro ? 'checked' : ''}> 앱을 열 때마다 시작 화면(롬 16:25~27) 보기</label>
       <div class="lab">올해 읽을 권</div>${segs('vol', [[1, '제1권'], [2, '제2권'], [3, '제3권']])}
-      <label class="chk"><input type="checkbox" id="ny" ${s.newYear ? 'checked' : ''}> 새해 첫날 “올해 읽을 권” 묻기</label></div>
+      <label class="chk"><input type="checkbox" id="ny" ${s.newYear ? 'checked' : ''}> 새해 첫날 “올해 읽을 권” 묻기</label>
+      <div class="row between"><span class="lab">기능별 첫 안내 상자(①~⑥)</span><button class="btn sm" id="tipre">안내 다시 보기</button></div></div>
     <h3>매일 알림</h3><div class="card">
       <div class="small">휴대폰 캘린더에 매일 반복 일정 "${NOTIFY_TITLE}"을 넣어 알림을 받습니다. 알림의 링크를 누르면 이 앱이 열립니다.</div>
       <div class="row"><span class="lab">알림 시각</span><input type="time" id="nt" class="field" style="width:auto" value="${s.notifyTime}"></div>
@@ -2584,6 +2590,7 @@ function vSet() {
    </div>${nav('set')}</div>`;
   { const us = $('#sus'), draw = () => { us.innerHTML = `<button data-us="-1" aria-label="작게" ${ST.set.ui <= 0 ? 'disabled' : ''}>−</button><b>${UI_STEPS[ST.set.ui][1]}</b><button data-us="1" aria-label="크게" ${ST.set.ui >= UI_STEPS.length - 1 ? 'disabled' : ''}>+</button>`;
     $$('[data-us]', us).forEach(x => x.onclick = () => { ST.set.ui = Math.max(0, Math.min(UI_STEPS.length - 1, ST.set.ui + +x.dataset.us)); save(); applyView(); draw(); }); }; draw(); }
+  $('#tipre').onclick = () => { tipsReset(); toast('기능별 첫 안내를 다시 보여 드립니다'); };
   if (location.hash.includes('bk=1')) setTimeout(() => { const b = $('#bksec'); if (b) b.scrollIntoView({ block: 'start' }); }, 50);
   let vt = 0, vn = 0; $('#ver').onclick = () => { vn = Date.now() - vt < 900 ? vn + 1 : 1; vt = Date.now(); if (vn >= 5) { vn = 0; packAsk(); } };
   $$('.seg').forEach(g => g.addEventListener('click', async e => {
@@ -2675,13 +2682,15 @@ function vHelp() {
    <div class="body help">
     <button class="btn" data-go="#/tour">처음 안내 다시 보기 ›</button>
     ${tier('① 읽기')}
-    ${sec('첫 화면', '앱을 열면 [오늘의 말씀]이 켜져 있습니다. [일자별]과 [주제별]을 누르면 각각 최근 읽은 곳의 말씀이 뜨고(메모 · 찾기 · 되새김에서 연 구절도 쪽을 넘기거나 5초 이상 읽으면 두 곳 모두에 기록됩니다), 켜진 단추 안의 “☰ 목차”로 그 목차를 엽니다. 카드 아래 “펼쳐 읽기 ›”를 누르면 책 속에서 이어 읽습니다. 아래 메뉴는 늘 보이고, 그 위 가운데 화살표를 누르거나 위로 밀면 권별 진도가 올라옵니다.', '<div class="hrow"><span class="pastef">일자별</span><span class="pastef">주제별</span></div><div class="hrow"><span class="pastef on" style="flex:1;text-align:center">오늘의 말씀</span></div>')}
+    ${sec('첫 화면', '앱을 열면 [오늘의 말씀]이 켜져 있습니다. [일자별]과 [주제별]을 누르면 각각 최근 읽은 곳의 말씀이 뜨고(메모 · 찾기 · 되새김에서 연 구절도 쪽을 넘기거나 5초 이상 읽으면 두 곳 모두에 기록됩니다), 켜진 단추 안의 “☰ 목차”로 그 목차를 엽니다. 카드 아래 “펼쳐 읽기 ›”를 누르면 책 속에서 이어 읽습니다. 아래 메뉴는 늘 보이고, 그 위 가운데 화살표를 누르거나 위로 밀면 권별 진도가 올라옵니다. 읽기 · 구절 메뉴 · 메모 쓰기 · 메모 읽기 · 되새김 · AI 활용을 처음 쓸 때는 화면 위쪽에 짧은 첫 안내 상자(①~⑥)가 뜹니다. “확인”을 누르면 다음에 앱을 열 때 한 번 더 보이고, “다시 보지 않기”를 누르면 더 뜨지 않습니다. 다시 보려면 사용법 및 설정 › 앱 시작 및 읽기 설정의 “안내 다시 보기”를 누릅니다.', '<div class="hrow"><span class="pastef">일자별</span><span class="pastef">주제별</span></div><div class="hrow"><span class="pastef on" style="flex:1;text-align:center">오늘의 말씀</span></div>')}
     ${sec('쪽 넘기기 · 다음 날', '화면 오른쪽 끝을 누르거나 왼쪽으로 밀면 다음 쪽, 왼쪽 끝을 누르거나 오른쪽으로 밀면 앞쪽입니다. 마지막 쪽에서 한 번 더 넘기면 다음 날로 갑니다. 주제별로 읽을 때는 같은 단원의 다음 말씀으로 가고, 날짜는 말씀 끝 오른쪽 아래에 작게 보입니다. 그날 끝에 “읽기 완료” 단추가 있습니다.', FIG.read)}
     ${sec('읽기 메뉴 (화면 가운데)', `책 속에서 화면 가운데를 짧게 톡 누르면 메뉴가 뜹니다. 읽는 방식 · 글자 크기 · 글꼴 · 간격 · 배경색 아이콘 가운데 하나를 누르면 그 설정만 펼쳐집니다. 목차는 그날 본문 끝(읽기 완료 아래)에 있습니다. 날짜·메뉴 같은 화면 글씨는 사용법 및 설정 › 읽기·표시 설정의 “화면 글자 크기”에서 바꿉니다.`, '<div class="hrow"><span class="pastef">읽는 방식</span><span class="pastef on">가가</span><span class="pastef">글꼴</span><span class="pastef">간격</span><span class="pastef">배경색</span></div><div class="hrow"><span class="pastef">가 −</span><b>20</b><span class="pastef">가 +</span></div>')}
     ${sec('뒤로 가기 · 아래 메뉴', `왼쪽 위 ${ic('back')}와 휴대폰 뒤로 가기는 바로 앞 화면으로 돌아갑니다. 첫 화면에서는 두 번 눌러야 앱이 닫힙니다. 아래 메뉴는 어느 화면에서나 ${ic('home')} 홈 · ${ic('memos')} 메모 · ${ic('bmk')} 되새김 · ${ic('search')} 찾기 · ${ic('gearbook')} 사용법 및 설정, 다섯 칸이 같은 자리에 있고, 지금 있는 화면의 아이콘은 진하게 보입니다. 정렬은 메모·되새김 화면 오른쪽 위 ${ic('sort')} 아이콘입니다. 책 속과 메모 화면에는 아래 메뉴가 없습니다. 책 속에서는 맨 위 [제n권 일자별 읽기]나 [제n권 주제별 읽기]를 누르면 그 홈으로, 집 아이콘을 누르면 홈으로 갑니다.`)}
     ${tier('② 표시 · 메모')}
     ${sec('구절 고르기 · 표시', `구절을 길게 누르면 그 낱말이 골라지고, 손을 떼지 않고 그대로 끌면 원하는 데까지 넓어집니다. 손을 떼면 아래에 메뉴가 뜹니다. 휴대폰의 복사·검색 메뉴는 뜨지 않습니다. 한 절 전체는 메뉴 오른쪽 위 [구절 전체]로 고릅니다. 다시 고르려면 다시 길게 누르면 됩니다. 윗줄은 ${ic('hl')} 하이라이트, <b>U</b> 밑줄, <b>B</b> 진하게, ${ic('er')} 삭제, 아랫줄은 ${ic('memo')} 메모, ${ic('copy')} 복사, ${ic('share')} 공유입니다. 서식은 눌러도 메뉴가 닫히지 않아 연달아 고를 수 있습니다. 일자별에서 하든 주제별에서 하든 같은 자리에 남습니다.`, FIG.mark())}
-    ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 위에 제목과 분류 줄, 아래(키보드 바로 위)에 도구 한 줄이 있습니다. 도구 줄은 실행 취소 · 하이라이트 · 진하게 · 밑줄 · ⋯ 이고, 지금 적용된 서식은 진하게 표시됩니다. ⋯를 누르면 패널이 열립니다. 글자 줄은 글꼴 · 글자색 · 서식 제거, 문단 줄은 단계 · 정렬 · 문단 모양 · 간격 · 잘림 허용, 넣기 줄은 목록 · 인용 · 구분선 · 그림, 편집 줄은 잘라내기 · 복사 · 붙여넣기 · 모두 선택 · 다시 실행입니다. 작은 창은 누른 아이콘 가까이 뜨고, 지금 값에는 ✓가 붙습니다. 단계는 제목 1 · 제목 2 · 제목 3 · 본문 1 · 본문 2(각주용 작은 글)이고 문단 단위로 바뀝니다. 문단 모양에서는 첫 줄과 문단 전체를 따로, ◀ ▶를 누를 때마다 한 글자 폭씩 움직입니다(문단 전체는 화면 폭의 절반까지). 간격은 메모 읽기의 줄 간격 · 여백과 같은 값이라 함께 바뀝니다. 잘림 허용은 한글 단어가 줄 끝에서 잘려도 되는지를 메모마다 따로 정하고, 쓰기 화면에 바로 보입니다. 붙여넣기 단추는 휴대폰에 따라 처음 한 번 클립보드 권한을 물을 수 있고, 안 되면 본문을 길게 눌러 붙여 넣으면 됩니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 접기 제목은 원래 단계(대제목 · 소제목 · 본문) 모양과 진하게 · 하이라이트 같은 서식을 그대로 유지하고, 접기를 풀면 원래 단계로 돌아갑니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류 … 선택 ›” 줄을 누르면 분류를 선택합니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드(글 파일)가 있습니다. 복사는 클립보드에 복사, 공유는 휴대폰 공유창 열기, 다운로드는 파일 만들기입니다. 공유창이 열리지 않는 화면에서는 복사할지 묻습니다. 같은 메뉴의 간격에서 줄 간격과 좌우 여백을 고르면 메모에도 바로 반영됩니다. 본문을 누르면 바로 키보드가 뜹니다. 분류 줄 오른쪽 “입력 중” 단추를 누르면 키보드가 닫히고 “입력 끔”이 되어, 본문을 눌러도 키보드 없이 글을 고르고 서식만 바꿀 수 있습니다. 다시 누르면 입력이 켜집니다. 문단 전체를 들여쓴 곳은 쓰기 화면에서 왼쪽 세로줄로 보입니다. 쓰기 화면의 “구절 … 연결 ›” 줄을 누르면 구절 연결 창이 열립니다. “창 7:19”, “요 3:16~18”처럼 입력하거나 책 → 장 → 절을 눌러 연결하고, 처음 연결한 구절이 ${ic('flag')} 대표 구절, 나머지는 ${ic('link')} 관련 구절이 됩니다. 관련 구절은 접혀 있어 개수와 앞의 두 구절만 보이고, 펼치면 구절을 눌러 대표 구절로 바꾸거나 ✕로 뺄 수 있습니다. “본문 속 구절 찾기”는 써 둔 글에서 구절 표기를 찾아 고르게 하고, AI 답을 붙여 넣으면 글 속 구절을 후보로 찾아 아래에 알려 줍니다(누르면 확인 후 연결). 앱에 없는 구절은 다른 구절에 잇지 않고 외부 참조로 권·장·절만 보관합니다. 외부 참조는 회색으로 보이고, 누르면 ${ic('copy')} 구절 위치 복사와 ${ic('websearch')} 구글에서 보기(“개역개정 4판”을 붙여 찾음)가 뜹니다. 구글 화면의 AI 요약 본문은 틀릴 때도 있으니 한 번 확인하는 것이 좋습니다. 메모 머리의 대표 구절 줄(오른쪽 ›)과 관련 구절을 누르면 그 구절이 있는 쪽으로 가고, 위의 “메모로 돌아가기 ›”로 돌아옵니다. 본문으로 가면 위쪽이 메모 띠 하나로 바뀝니다. 맨 위 줄은 ‹와 메모 제목(누르면 메모로 돌아감), 그 아래는 관련 구절 칩(지금 보는 구절은 진하게), 칩 아래 오른쪽 작은 글씨는 지금 본문의 권과 날짜입니다. 띠 안의 칩을 누르면 그 구절로 바로 옮겨 가고, ‹ 한 번으로 메모에 돌아옵니다. 메모 화면에는 아래 메뉴가 없고, 위 왼쪽 ‹는 들어온 곳(본문에서 왔다면 그 본문)으로, 제목 옆 “| 목차”는 메모 목록으로 갑니다. 메모 목록 오른쪽 위 정렬 아이콘으로 구절 순서 · 최신 순을 고르고, 목록 맨 아래 “최근 읽은 곳”을 누르면 마지막으로 읽던 메모의 그 자리로 이어 읽습니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span><span>›</span></div><div class="hrow"><span>${ic('link')}관련 구절 5</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span><span>외 3 ⌄</span></div><div class="hrow"><span class="pastef" style="color:#8a8f96">욥 38:4</span><span>${ic('copy')}</span><span>${ic('websearch')}</span></div>`)}
+    ${sec('메모 처음 쓰기', `① 구절을 길게 누른 채 끌어 고르고 구절 메뉴의 ${ic('memo')} 메모를 누르거나, 아래 메뉴 ${ic('memos')} 메모에서 “새 메모”를 누릅니다(구절에서 시작하면 그 구절이 대표 구절로 이어집니다). ② 맨 위 칸에 제목을 쓰고, “분류 … 선택 ›”을 눌러 분류를 고릅니다. ③ 본문을 누르면 키보드가 뜹니다. 키보드 바로 위 도구 줄의 실행 취소 · 하이라이트 · 진하게 · 밑줄을 쓰고, 더 필요하면 ⋯를 눌러 글꼴 · 단계(제목/본문) · 정렬 · 목록 · 인용 · 그림 등을 고릅니다. ④ “구절 … 연결 ›”을 눌러 대표 구절과 관련 구절을 잇습니다. ⑤ AI 답을 붙여 넣으면 “요약”과 “상세”를 알아보고 무엇을 넣을지 묻고, 항목을 접어 둡니다. ⑥ 오른쪽 위 ${ic('check')}로 저장합니다. ⑦ 저장한 메모는 메모 목록의 분류 안에 있고, 읽다가 화면 가운데를 누르면 수정 · 복사 · 공유 · 다운로드(텍스트/Word)를 할 수 있습니다.`)}
+
+    ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 위에 제목과 분류 줄, 아래(키보드 바로 위)에 도구 한 줄이 있습니다. 도구 줄은 실행 취소 · 하이라이트 · 진하게 · 밑줄 · ⋯ 이고, 지금 적용된 서식은 진하게 표시됩니다. ⋯를 누르면 패널이 열립니다. 글자 줄은 글꼴 · 글자색 · 서식 제거, 문단 줄은 단계 · 정렬 · 문단 모양 · 간격 · 잘림 허용, 넣기 줄은 목록 · 인용 · 구분선 · 그림, 편집 줄은 잘라내기 · 복사 · 붙여넣기 · 모두 선택 · 다시 실행입니다. 작은 창은 누른 아이콘 가까이 뜨고, 지금 값에는 ✓가 붙습니다. 단계는 제목 1 · 제목 2 · 제목 3 · 본문 1 · 본문 2(각주용 작은 글)이고 문단 단위로 바뀝니다. 문단 모양에서는 첫 줄과 문단 전체를 따로, ◀ ▶를 누를 때마다 한 글자 폭씩 움직입니다(문단 전체는 화면 폭의 절반까지). 간격은 메모 읽기의 줄 간격 · 여백과 같은 값이라 함께 바뀝니다. 잘림 허용은 한글 단어가 줄 끝에서 잘려도 되는지를 메모마다 따로 정하고, 쓰기 화면에 바로 보입니다. 붙여넣기 단추는 휴대폰에 따라 처음 한 번 클립보드 권한을 물을 수 있고, 안 되면 본문을 길게 눌러 붙여 넣으면 됩니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 접기 제목은 원래 단계(대제목 · 소제목 · 본문) 모양과 진하게 · 하이라이트 같은 서식을 그대로 유지하고, 접기를 풀면 원래 단계로 돌아갑니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류 … 선택 ›” 줄을 누르면 분류를 선택합니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드가 있습니다. 복사는 클립보드에 복사, 공유는 휴대폰 공유창 열기, 다운로드는 파일 만들기입니다. 공유와 다운로드는 텍스트와 Word(.docx) 가운데 고릅니다. Word 파일에는 제목 단계, 진하게 · 밑줄 · 하이라이트 · 글자색, 들여쓰기, 목록, 인용, 표, 그림이 최대한 그대로 담기고, 접어 둔 부분은 펼친 상태로 들어갑니다. 공유창이 열리지 않는 화면에서는 텍스트는 복사할지, Word는 내려받을지 묻습니다. 저장된 메모에서 글을 끌어 고른 뒤 공유를 누르면 고른 부분만 텍스트나 Word로 보낼 수 있습니다. 같은 메뉴의 간격에서 줄 간격과 좌우 여백을 고르면 메모에도 바로 반영됩니다. 본문을 누르면 바로 키보드가 뜹니다. 분류 줄 오른쪽 “입력 중” 단추를 누르면 키보드가 닫히고 “입력 끔”이 되어, 본문을 눌러도 키보드 없이 글을 고르고 서식만 바꿀 수 있습니다. 다시 누르면 입력이 켜집니다. 문단 전체를 들여쓴 곳은 쓰기 화면에서 왼쪽 세로줄로 보입니다. 쓰기 화면의 “구절 … 연결 ›” 줄을 누르면 구절 연결 창이 열립니다. “창 7:19”, “요 3:16~18”처럼 입력하거나 책 → 장 → 절을 눌러 연결하고, 처음 연결한 구절이 ${ic('flag')} 대표 구절, 나머지는 ${ic('link')} 관련 구절이 됩니다. 관련 구절은 접혀 있어 개수와 앞의 두 구절만 보이고, 펼치면 구절을 눌러 대표 구절로 바꾸거나 ✕로 뺄 수 있습니다. “본문 속 구절 찾기”는 써 둔 글에서 구절 표기를 찾아 고르게 하고, AI 답을 붙여 넣으면 글 속 구절을 후보로 찾아 아래에 알려 줍니다(누르면 확인 후 연결). 앱에 없는 구절은 다른 구절에 잇지 않고 외부 참조로 권·장·절만 보관합니다. 외부 참조는 회색으로 보이고, 누르면 ${ic('copy')} 구절 위치 복사와 ${ic('websearch')} 구글에서 보기(“개역개정 4판”을 붙여 찾음)가 뜹니다. 구글 화면의 AI 요약 본문은 틀릴 때도 있으니 한 번 확인하는 것이 좋습니다. 메모 머리의 대표 구절 줄(오른쪽 ›)과 관련 구절을 누르면 그 구절이 있는 쪽으로 가고, 위의 “메모로 돌아가기 ›”로 돌아옵니다. 본문으로 가면 위쪽이 메모 띠 하나로 바뀝니다. 맨 위 줄은 ‹와 메모 제목(누르면 메모로 돌아감), 그 아래는 관련 구절 칩(지금 보는 구절은 진하게), 칩 아래 오른쪽 작은 글씨는 지금 본문의 권과 날짜입니다. 띠 안의 칩을 누르면 그 구절로 바로 옮겨 가고, ‹ 한 번으로 메모에 돌아옵니다. 메모 화면에는 아래 메뉴가 없고, 위 왼쪽 ‹는 들어온 곳(본문에서 왔다면 그 본문)으로, 제목 옆 “| 목차”는 메모 목록으로 갑니다. 메모 목록 오른쪽 위 정렬 아이콘으로 구절 순서 · 최신 순을 고르고, 목록 맨 아래 “최근 읽은 곳”을 누르면 마지막으로 읽던 메모의 그 자리로 이어 읽습니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span><span>›</span></div><div class="hrow"><span>${ic('link')}관련 구절 5</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span><span>외 3 ⌄</span></div><div class="hrow"><span class="pastef" style="color:#8a8f96">욥 38:4</span><span>${ic('copy')}</span><span>${ic('websearch')}</span></div>`)}
     ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 하이라이트 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다(목록에서는 표시 서식 없이 보통 글자로 보이고, 누르면 그 자리로 갑니다). 맨 위에서 전체 · 권별 · 주제별 범위를 고릅니다. 권별은 제1·2·3권, 주제별은 일곱 주제가 펼쳐지고, 주제를 고르면 목록이 접혀 고른 주제만 남습니다(다시 누르면 펼침). 오른쪽 위 ${ic('sort')} 정렬에서 성경 순서 · 책 순서 · 최신 순을 고릅니다. 아래 메뉴의 ${ic('search')} 찾기에서 구절(예: 요 3:16, 시편 51편, 시 51:3)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다. 구절 결과를 누르면 그날의 첫 쪽이 아니라 그 구절이 있는 쪽이 바로 열립니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
     ${ai ? tier('③ AI 활용') + sec('AI 활용 아이콘 세 가지', `구절을 고른 뒤 ${ic('ask')} AI와 간단 Q&A, ${ic('gem')} AI로 번역 비교를 누릅니다. 구절 표시 옆 ${ic('cmp')} 나침반은 AI로 배경·문맥 살피기입니다. 누르면 잠시 “붙여넣으세요” 안내가 뜬 뒤 연결한 AI 창이 열립니다. 구절과 요청은 이미 복사되어 있으니, Claude·Gemini는 입력칸을 길게 눌러 붙여넣기 한 뒤 보내면 됩니다. ChatGPT는 입력칸에 채워진 채 열리니 보내기만 누르면 됩니다. 본문 아래 펼친 개역한글 줄도 길게 눌러 고르면 AI에게 물을 수 있습니다. 최종 판단은 스스로 내리며 묵상하세요.`, FIG.ai()) + sec('AI 지침', '사용법 및 설정 › AI 활용에서 세 지침을 “AI에 저장”해 두어야 AI가 짧은 요청만으로 지침대로 답합니다. 지침은 “전문 보기”로 읽고 “수정”으로 바꿀 수 있습니다. 저장한 지침은 단추가 “✓ 저장 완료”로 바뀌고, 다시 누르면 새로 저장합니다. 붙여 넣을 때 AI가 “외부 지시문일 수 있다”는 안내를 띄울 수 있는데, 이 앱의 성경 읽기 지침이니 읽어 보고 보내시면 됩니다. 연결할 AI를 바꾸면 새 AI에 지침을 다시 저장해 주세요. 연결할 AI를 “매번 선택”으로 두면 AI를 쓸 때마다 고르는 창이 뜨고, 그 창에서 기본 AI로 지정할 수도 있습니다(해제는 설정에서 “매번 선택”). 앱이 지침을 새로 고치면 카드에 “지침이 바뀌었습니다 · 다시 저장해 주세요”가 뜹니다. 내가 수정한 지침은 앱이 바뀌어도 그대로 남습니다. 전문 보기에서는 제목·인용·목록이 모양대로 보이고, AI에 보내는 글은 원문 그대로입니다.') : ''}
     ${tier('더 알아두기')}
@@ -2696,3 +2705,214 @@ function vHelp() {
 }
 
 boot();
+
+/* ---------- Word(.docx) 내보내기: 외부 라이브러리 없이 앱 안에서 만듦 (0.9.30) ---------- */
+const DOCX = (() => {
+  const enc = new TextEncoder();
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) { // [{name, data:Uint8Array}] → 압축 없이 묶기(stored)
+    const parts = [], cen = []; let off = 0;
+    const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    for (const f of files) {
+      const nm = enc.encode(f.name), d = f.data, c = crc32(d);
+      const lh = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(nm.length), ...u16(0)]);
+      parts.push(lh, nm, d);
+      cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+      off += lh.length + nm.length + d.length;
+    }
+    const csz = cen.reduce((s, x) => s + x.length, 0);
+    const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(csz), ...u32(off), ...u16(0)]);
+    return new Blob([...parts, ...cen, end], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  }
+  const X = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+  const TW = px => Math.round(px * 15); // 1px = 15twip
+  const hex = c => { const m = String(c).match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/); if (!m) return null; if (m[4] != null && +m[4] < .15) return null; return [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+  const SKIP = el => el.matches && el.matches('.fx,button,svg,script,style,.pclose,#fall,.mpband,.mpmask,[hidden]');
+  const BLOCK = /^(P|H[1-6]|LI|BLOCKQUOTE|UL|OL|DIV|TABLE|HR|FIGURE|FIGCAPTION|SECTION|PRE|DETAILS|SUMMARY|IMG)$/;
+  async function build(title, sub, src, opts = {}) {
+    // 화면 밖에 메모 본문 모양 그대로 펼쳐 놓고(접기는 모두 편 상태) 계산된 서식을 읽음
+    const host = document.createElement('div'); host.className = 'mbody'; host.style.cssText = 'position:absolute;left:-10000px;top:0;width:640px;visibility:hidden';
+    if (typeof src === 'string') host.innerHTML = src; else host.appendChild(src);
+    document.body.appendChild(host);
+    const base = getComputedStyle(host), baseColor = hex(base.color), basePx = parseFloat(base.fontSize) || 16;
+    const media = [], body = [];
+    const LV = { H1: 'Title', H2: 'Heading1', H3: 'Heading2', H4: 'Heading3', H5: 'Heading3', H6: 'Heading3' };
+    const runs = (node, out, st) => {
+      for (const n of node.childNodes) {
+        if (n.nodeType === 3) { const t = n.nodeValue.replace(/\s+/g, ' '); if (t) out.push({ t, st }); continue; }
+        if (n.nodeType !== 1 || SKIP(n)) continue;
+        if (n.tagName === 'BR') { out.push({ br: 1 }); continue; }
+        if (n.tagName === 'IMG') { out.push({ img: n }); continue; }
+        const cs = getComputedStyle(n), s2 = Object.assign({}, st);
+        if (+cs.fontWeight >= 600) s2.b = 1;
+        if (cs.fontStyle === 'italic') s2.i = 1;
+        if (/underline/.test(cs.textDecorationLine)) s2.u = 1;
+        if (/line-through/.test(cs.textDecorationLine)) s2.s = 1;
+        const bg = hex(cs.backgroundColor); if (bg && bg !== 'FFFFFF' && cs.display.startsWith('inline')) s2.bg = bg;
+        const col = hex(cs.color); if (col && col !== baseColor) s2.c = col;
+        if (n.tagName === 'SUP') s2.sup = 1;
+        if (cs.display.startsWith('inline') || !BLOCK.test(n.tagName)) runs(n, out, s2); else runs(n, out, s2);
+      }
+    };
+    const rXML = async r => {
+      if (r.br) return '<w:r><w:br/></w:r>';
+      if (r.img) return await imgXML(r.img);
+      const s = r.st || {}, pr = (s.b ? '<w:b/><w:bCs/>' : '') + (s.i ? '<w:i/>' : '') + (s.s ? '<w:strike/>' : '') + (s.u ? '<w:u w:val="single"/>' : '') + (s.c ? `<w:color w:val="${s.c}"/>` : '') + (s.sz ? `<w:sz w:val="${s.sz}"/><w:szCs w:val="${s.sz}"/>` : '') + (s.bg ? `<w:shd w:val="clear" w:color="auto" w:fill="${s.bg}"/>` : '') + (s.sup ? '<w:vertAlign w:val="superscript"/>' : '');
+      return `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ''}<w:t xml:space="preserve">${X(r.t)}</w:t></w:r>`;
+    };
+    async function imgXML(img) {
+      try {
+        const im = new Image(); im.src = img.currentSrc || img.src; await im.decode();
+        const w0 = im.naturalWidth, h0 = im.naturalHeight; if (!w0 || !h0) return '';
+        const cv = document.createElement('canvas'), sc = Math.min(1, 1400 / w0); cv.width = Math.round(w0 * sc); cv.height = Math.round(h0 * sc);
+        const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+        const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', .85)); const data = new Uint8Array(await b.arrayBuffer());
+        const k = media.length + 1, id = 'rIdImg' + k; media.push({ name: `word/media/img${k}.jpg`, data, id });
+        const maxW = 6.0 * 914400, wE = Math.min(maxW, Math.round(w0 * 9525)), hE = Math.round(wE * h0 / w0);
+        return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${wE}" cy="${hE}"/><wp:docPr id="${k}" name="그림 ${k}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${k}" name="img${k}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${wE}" cy="${hE}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+      } catch (e) { return '<w:r><w:t>[그림]</w:t></w:r>'; }
+    }
+    const pXML = async (el, rs, ctx, extra = {}) => {
+      if (!rs.some(r => r.img || r.br || (r.t && r.t.trim())) && !extra.keepEmpty) return '';
+      while (rs.length && rs[0].t != null && !rs[0].t.trim()) rs.shift();
+      if (rs.length && rs[0].t) rs[0] = Object.assign({}, rs[0], { t: rs[0].t.replace(/^\s+/, '') });
+      const cs = el ? getComputedStyle(el) : null;
+      const al = cs ? ({ justify: 'both', center: 'center', right: 'right', end: 'right' })[cs.textAlign] : null;
+      let left = ctx.ind || 0, first = 0;
+      if (cs && !extra.style) { left += (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.marginLeft) || 0); first = parseFloat(cs.textIndent) || 0; }
+      if (extra.hang) first = -extra.hang;
+      const ind = left || first ? `<w:ind w:left="${TW(Math.max(0, left))}"${first > 0 ? ` w:firstLine="${TW(first)}"` : first < 0 ? ` w:hanging="${TW(-first)}"` : ''}/>` : '';
+      const bdr = ctx.quote ? '<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="D9CFBF"/></w:pBdr>' : extra.hr ? '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="D9D1C4"/></w:pBdr>' : '';
+      const small = cs && !extra.style && parseFloat(cs.fontSize) < basePx * .93 ? Math.round(parseFloat(cs.fontSize) * .75 * 2) : 0; // 본문 2(작은 글)
+      if (small) rs = rs.map(r => r.t != null ? Object.assign({}, r, { st: Object.assign({ sz: small }, r.st) }) : r);
+      const pPr = `<w:pPr>${extra.style ? `<w:pStyle w:val="${extra.style}"/>` : ''}${bdr}${ind}${al && !extra.style ? `<w:jc w:val="${al}"/>` : ''}</w:pPr>`;
+      let x = ''; for (const r of rs) x += await rXML(r);
+      return `<w:p>${pPr}${x}</w:p>`;
+    };
+    async function blocks(el, ctx) {
+      let out = '', pend = [];
+      const flush = async () => { if (pend.length) { const holder = el; const rs = []; for (const n of pend) { if (n.nodeType === 3) { const t = n.nodeValue.replace(/\s+/g, ' '); if (t.trim()) rs.push({ t, st: ctx.st || {} }); } else runs({ childNodes: [n] }, rs, ctx.st || {}); } out += await pXML(holder, rs, ctx); pend = []; } };
+      for (const n of [...el.childNodes]) {
+        if (n.nodeType === 3) { pend.push(n); continue; }
+        if (n.nodeType !== 1 || SKIP(n)) continue;
+        const tg = n.tagName, cs = getComputedStyle(n);
+        if (!BLOCK.test(tg) && cs.display.startsWith('inline')) { pend.push(n); continue; }
+        await flush();
+        if (tg === 'IMG') { out += await pXML(null, [{ img: n }], ctx); continue; }
+        if (tg === 'HR') { out += await pXML(null, [], ctx, { hr: 1, keepEmpty: 1 }); continue; }
+        if (/^H[1-6]$/.test(tg)) {
+          const lv = n.classList.contains('fold') ? (n.dataset.lv || 'h3').toUpperCase() : tg;
+          const rs = []; runs(n, rs, {});
+          out += lv === 'P' ? await pXML(n, rs.map(r => r.t != null ? Object.assign({}, r, { st: Object.assign({ b: 1 }, r.st) }) : r), ctx) : await pXML(n, rs, ctx, { style: LV[lv] || 'Heading2' });
+          continue;
+        }
+        if (tg === 'BLOCKQUOTE') { out += await blocks(n, Object.assign({}, ctx, { quote: 1, ind: (ctx.ind || 0) + 12 })); continue; }
+        if (tg === 'UL' || tg === 'OL') {
+          let k = +(n.getAttribute('start') || 1);
+          for (const li of n.children) { if (li.tagName !== 'LI') continue;
+            const mark = tg === 'OL' ? `${li.getAttribute('value') || k}. ` : '• '; k++;
+            const rs = [{ t: mark, st: {} }], sub = [];
+            for (const c of li.childNodes) { if (c.nodeType === 1 && /^(UL|OL)$/.test(c.tagName)) sub.push(c); else runs({ childNodes: [c] }, rs, {}); }
+            out += await pXML(null, rs, Object.assign({}, ctx, { ind: (ctx.ind || 0) + 24 }), { hang: 16 });
+            for (const s of sub) out += await blocks({ childNodes: [s] }, Object.assign({}, ctx, { ind: (ctx.ind || 0) + 24 }));
+          }
+          continue;
+        }
+        if (tg === 'TABLE') {
+          const rows = [...n.querySelectorAll('tr')]; if (!rows.length) continue;
+          const cols = Math.max(...rows.map(r => [...r.children].reduce((s, c) => s + (+c.getAttribute('colspan') || 1), 0)));
+          const W = 9000, cw = Math.floor(W / cols);
+          let t = `<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => `<w:${b} w:val="single" w:sz="4" w:space="0" w:color="BFB6A8"/>`).join('')}</w:tblBorders><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${Array(cols).fill(`<w:gridCol w:w="${cw}"/>`).join('')}</w:tblGrid>`;
+          for (const r of rows) {
+            t += '<w:tr>';
+            for (const c of r.children) { const sp = +c.getAttribute('colspan') || 1; const bg = hex(getComputedStyle(c).backgroundColor);
+              let inner = await blocks(c, { st: c.tagName === 'TH' ? { b: 1 } : {} }); if (!inner) inner = '<w:p/>';
+              t += `<w:tc><w:tcPr><w:tcW w:w="${cw * sp}" w:type="dxa"/>${sp > 1 ? `<w:gridSpan w:val="${sp}"/>` : ''}${bg && bg !== 'FFFFFF' ? `<w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>` : ''}</w:tcPr>${inner}</w:tc>`; }
+            t += '</w:tr>';
+          }
+          out += t + '</w:tbl><w:p/>'; continue;
+        }
+        const hasBlock = [...n.children].some(c => !SKIP(c) && (BLOCK.test(c.tagName) && !getComputedStyle(c).display.startsWith('inline')));
+        if (hasBlock) { out += await blocks(n, ctx); continue; }
+        const rs = []; runs(n, rs, ctx.st || {}); out += await pXML(n, rs, ctx);
+      }
+      await flush();
+      return out;
+    }
+    let xml = '';
+    try {
+      xml += await pXML(null, [{ t: title || '메모', st: {} }], {}, { style: 'Title' });
+      if (sub) xml += `<w:p><w:pPr><w:pStyle w:val="Sub"/></w:pPr><w:r><w:t xml:space="preserve">${X(sub)}</w:t></w:r></w:p>`;
+      xml += await blocks(host, {});
+    } finally { host.remove(); }
+    const W_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W_NS}><w:body>${xml}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1300" w:bottom="1440" w:left="1300" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const F = '<w:rFonts w:ascii="Malgun Gothic" w:hAnsi="Malgun Gothic" w:eastAsia="맑은 고딕" w:cs="Malgun Gothic"/>';
+    const sty = (id, name, sz, extra = '', col = '1F2B45') => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${sz > 30 ? 0 : 280}" w:after="120"/>${extra}</w:pPr><w:rPr><w:b/><w:bCs/><w:color w:val="${col}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr></w:style>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr>${F}<w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="ko-KR" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${sty('Title', 'Title', 36, '<w:spacing w:after="80"/>')}${sty('Heading1', 'heading 1', 30, '<w:outlineLvl w:val="0"/>')}${sty('Heading2', 'heading 2', 26, '<w:outlineLvl w:val="1"/>')}${sty('Heading3', 'heading 3', 23, '<w:outlineLvl w:val="2"/>', '7A4E2D')}<w:style w:type="paragraph" w:styleId="Sub"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:color w:val="6B7480"/><w:sz w:val="18"/></w:rPr></w:style></w:styles>`;
+    const files = [
+      { name: '[Content_Types].xml', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>') },
+      { name: '_rels/.rels', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>') },
+      { name: 'word/_rels/document.xml.rels', data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdSt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${media.map(m => `<Relationship Id="${m.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${m.name.replace('word/', '')}"/>`).join('')}</Relationships>`) },
+      { name: 'word/document.xml', data: enc.encode(doc) },
+      { name: 'word/styles.xml', data: enc.encode(styles) },
+      ...media.map(m => ({ name: m.name, data: m.data })),
+    ];
+    return zip(files);
+  }
+  return { build };
+})();
+const fileName = (t, ext) => `${String(t || '메모').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 40) || '메모'}.${ext}`;
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+// 공유·다운로드 고르기: 텍스트(.txt) / Word(.docx)
+function memoOut(kind, m, getText, getSrc) {
+  const mo = $('#modal'), isShare = kind === 'share';
+  mo.innerHTML = `<div class="card outpick"><b>${isShare ? '공유' : '다운로드'}</b><div class="lab">어떤 형식으로 ${isShare ? '보낼까요' : '내려받을까요'}?</div>
+    <div class="aipk"><button class="btn" data-of="txt">${icon('note')}텍스트</button><button class="btn" data-of="docx">${icon('memo')}Word(.docx)</button></div><button class="btn" id="ofx">취소</button></div>`;
+  mo.hidden = false; $('#ofx').onclick = () => { mo.hidden = true; };
+  $$('[data-of]', mo).forEach(b => b.onclick = async () => {
+    const f = b.dataset.of; mo.hidden = true;
+    if (f === 'txt') {
+      if (isShare) { share(getText()); return; }
+      saveBlob(new Blob([getText()], { type: 'text/plain;charset=utf-8' }), fileName(m.title, 'txt')); toast('글 파일(.txt)로 내려받았습니다'); return;
+    }
+    toast('Word 파일을 만드는 중…', 1500);
+    let blob; try { const [s, sub] = getSrc(); blob = await DOCX.build(m.title || '메모', sub, s); } catch (e) { console.error(e); toast('Word 파일을 만들지 못했습니다'); return; }
+    const name = fileName(m.title, 'docx');
+    if (isShare) {
+      const file = new File([blob], name, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: m.title || '메모' }); } catch (e) { } return; }
+      const c = $('#modal'); c.innerHTML = `<div class="card"><b>파일 공유를 열 수 없습니다</b><div class="lab" style="text-align:center">이 화면에서는 Word 파일을 공유창으로 보낼 수 없습니다. 내려받은 뒤 파일 앱에서 보낼 수 있습니다.</div><div class="row" style="justify-content:center"><button class="btn" id="sfc">닫기</button><button class="btn dark" id="sfd">내려받기</button></div></div>`;
+      c.hidden = false; $('#sfc').onclick = () => { c.hidden = true; }; $('#sfd').onclick = () => { c.hidden = true; saveBlob(blob, name); toast('Word 파일(.docx)로 내려받았습니다'); };
+      return;
+    }
+    saveBlob(blob, name); toast('Word 파일(.docx)로 내려받았습니다');
+  });
+}
+
+/* ---------- 처음 쓰는 사람 안내: 기능별 첫 안내 상자 ①~⑥ (0.9.30) ---------- */
+const TIPS = {
+  g1: ['① 읽기', ['화면 양 끝을 누르거나 밀면 쪽을 넘깁니다.', '가운데를 톡 누르면 읽기 메뉴(읽는 방식·글자 크기·글꼴·간격·배경색)가 뜹니다.', '구절을 길게 누른 채 끌면 구절 메뉴가 뜹니다.']],
+  g2: ['② 구절 메뉴', ['고른 구절에 하이라이트·밑줄·진하게로 표시하면 되새김에 모입니다.', '메모 아이콘으로 이 구절에 메모를 씁니다.', 'AI 아이콘으로 번역 비교·Q&A·배경·문맥을 물을 수 있습니다.']],
+  g3: ['③ 메모 쓰기', ['본문을 누르면 키보드가 뜨고, 키보드 바로 위 도구 줄(실행 취소·하이라이트·진하게·밑줄·⋯)로 서식을 바꿉니다.', '“구절 … 연결 ›”로 대표 구절·관련 구절을 잇고, “분류 … 선택 ›”으로 분류를 정합니다.', '저장은 오른쪽 위 ✓입니다.']],
+  g4: ['④ 메모 읽기', ['접힌 상자를 누르면 펼쳐집니다.', '화면 가운데를 누르면 수정·복사·공유·다운로드(텍스트/Word) 메뉴가 뜹니다.', '글을 끌어 고르면 서식 메뉴가 뜹니다. 위 ‹는 들어온 곳, “| 목차”는 메모 목록입니다.']],
+  g5: ['⑤ 되새김', ['하이라이트·밑줄·진하게로 표시한 말씀이 모입니다.', '맨 위에서 전체·권별·주제별 범위를, 오른쪽 위 아이콘으로 정렬을 고릅니다.', '말씀을 누르면 그 자리로 갑니다.']],
+  g6: ['⑥ AI 활용', ['처음 한 번, 사용법 및 설정 › AI 활용에서 세 지침을 “AI에 저장”해 두면 AI가 짧은 요청만으로 지침대로 답합니다.', 'AI의 답은 참고 자료입니다. 최종 판단은 말씀 앞에서 스스로 내리며 묵상하세요.']],
+};
+const TIP_SEEN = {}; // 이번에 연 동안 이미 보여 준 안내 (닫기만 하면 다음에 앱을 열 때 한 번 더)
+function tipHide() { const t = $('#tipbox'); if (t) t.remove(); }
+function tipShow(k, opts = {}) {
+  if (!TIPS[k] || ST.tips[k] || TIP_SEEN[k] || !ST.set.setupDone) return false; // 안 띄우면 부른 쪽이 그대로 이어 감
+  TIP_SEEN[k] = 1; tipHide();
+  const [t, lines] = TIPS[k], d = document.createElement('div'); d.id = 'tipbox'; d.className = 'tipbox' + (opts.low ? ' low' : '');
+  d.innerHTML = `<div class="tiph"><b>${t}</b><button class="tipx" aria-label="닫기">${icon('x')}</button></div><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>
+    <div class="tipb"><button class="tipno">다시 보지 않기</button>${opts.goSet ? '<button class="tipgo">지침 저장하러 가기</button>' : ''}<button class="tipok">${opts.done ? '계속' : '확인'}</button></div>`;
+  document.body.appendChild(d);
+  const end = (forever, to) => { if (forever) { ST.tips[k] = 1; save(); } d.remove(); if (to) { go('#/set'); setTimeout(() => { const a = $('#aisec'); if (a) a.scrollIntoView({ block: 'start' }); }, 300); return; } opts.done && opts.done(); };
+  $('.tipx', d).onclick = () => end(false); $('.tipok', d).onclick = () => end(false); $('.tipno', d).onclick = () => end(true);
+  if ($('.tipgo', d)) $('.tipgo', d).onclick = () => end(false, 1);
+  return true;
+}
+function tipsReset() { Object.keys(TIPS).forEach(k => { delete ST.tips[k]; delete TIP_SEEN[k]; }); delete ST.tips.read6; save(); }

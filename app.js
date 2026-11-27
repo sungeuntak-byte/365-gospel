@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.25';
+const VERSION = '0.9.27';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -29,6 +29,9 @@ const enRef = p => `${EN[p.code] || p.code} ${p.ch}:${p.vs}-${p.ve}`;
 const yv = (id, ab) => (p, v1, v2) => { const a = v1 || p.vs, b = v2 || (v1 ? v1 : p.ve); return `https://www.bible.com/bible/${id}/${p.code}.${p.ch}${p.whole && !v1 ? '' : '.' + a + (b !== a ? '-' + b : '')}.${ab}`; };
 const EXT = { krv: { name: '개역한글', url: yv(88, 'KRV') }, esv: { name: 'ESV', url: yv(59, 'ESV') }, saenew: { name: '새번역', url: yv(142, 'RNKSV') }, amp: { name: 'AMP', url: yv(1588, 'AMP') } };
 const BOOKS = Object.keys(EN);
+// 주제·소주제 줄바꿈 (사용자 확정 2026-11-27): 한 줄에 들어가면 그대로, 넘치면 나눈 자리에서
+const TBR = {"t3": ["지혜를 얻어 생명을 얻고", "명철의 길로 행하라"], "t1-s1": ["사랑하는 것으로도 만족함 없이", "해 아래서 하는 모든 수고가", "무엇이 유익한지 묻는 인생"], "t1-s3": ["심령을 감찰하시는 창조주를", "기억하고 경외하라"], "t1-s4": ["누구든지 목마르거든", "여호와께 나아가 귀를 기울이고 들으라"], "t2-s2": ["하나님을 버린 채 스스로를 지혜롭게 여기지만", "우준할 뿐인 인생"], "t2-s5": ["마음이 교만하고 목이 곧으며", "악을 도모하는 인생"], "t2-s7": ["한번 죽는 것은 사람에게 정하신 것이요", "그 후에는 심판이 있으리니"], "t3-s1": ["평생에 옆에 두고 주야로 묵상하며 즐거이 연구해야 할", "살았고 운동력이 있으며 정미한 하나님의 말씀"], "t3-s2": ["생명의 경계를 듣는 귀가 있는 지혜로운 자", "vs. 자기 의사를 드러내기만 기뻐하는 미련한 자"], "t3-s3": ["입술을 제어하는 지혜로운 사람", "vs. 언어에 조급한 미련한 사람"], "t3-s5": ["게으른 자는", "마음으로 원하여도 얻지 못하나니"], "t3-s6": ["남편은 아내를", "자기 몸과 같이 사랑하며 귀하게 여기고", "아내는 머리가 된 남편에게 순복해야"], "t3-s7": ["부모에 대한 자녀의 순종도,", "부모의 자녀 양육도 모두 주 안에서"], "t4-s2": ["악을 미워하고 선을 사랑하며", "공의를 세우는 삶을 기뻐하시는 하나님"], "t4-s4": ["목마르고 주린 영혼의 부르짖음에", "귀 기울이시는 하나님"], "t4-s5": ["질투로도 분노하시고 공의로도 분노하시며", "인애를 크게 품기도 하시는 하나님"], "t5-s1": ["말씀이 육신이 되어 빛으로 이 세상에 오셔서", "고난을 받고 자기의 영광에 들어가신", "예수 그리스도"], "t5-s2": ["큰 무리를 보시고 불쌍히 여기셔서", "다 배불리 먹이신 생명의 떡 그리스도 예수"], "t5-s3": ["죄를 사하는 권세를 갖고 계신", "그리스도 예수"], "t5-s4": ["시몬 베드로의 믿음이 떨어지지 않기를", "기도하신 그리스도 예수"], "t6-s2": ["잃어진 자들에게 구원의 옷을 입혀주시는", "삼위 하나님"], "t6-s3": ["친히 나무에 달려 그 몸으로 우리 죄를 담당하신", "예수 그리스도"], "t6-s4": ["자기 피로 영원한 속죄를 이루신", "그리스도 예수"], "t6-s6": ["그 이름을 믿는 자들에게는", "자녀가 되는 권세를 주시는 하나님"], "t6-s7": ["아무 피조물이라도", "우리를 우리 주 그리스도 예수 안에 있는", "하나님의 사랑에서 끊을 수 없으리라"], "t7-s1": ["복음에 합당하게 생활하는 가운데", "복음을 위하여 수고하며", "복음과 함께 고난을 받으라"], "t7-s2": ["그리스도를 주로 삼아", "대답할 말을 온유와 두려움으로 항상 예비하며", "담대히 하나님 나라를 전파하는 삶을 살라"], "t7-s3": ["진리의 말씀을 옳게 분변하면서", "하나님이 기뻐하시는 선하고 온전한 뜻을", "분별하며 살라"], "t7-s4": ["하늘에 영원한 집이 예비되어 있으니", "너희를 위하여 보물을 하늘에 쌓아두라"], "t7-s6": ["옛 사람을 벗고 새 사람을 입어", "빛의 자녀로서 그리스도의 형상을 이루라"], "t7-s7": ["서로 인자하게 불쌍히 여기고 용서하며", "마음으로 뜨겁게 사랑하라"], "t7-s8": ["하나님의 날이 임하기를 바라보고", "간절히 사모하라"]};
+const brkT = (id, t) => TBR[id] ? TBR[id].map(x => `<span class="tseg">${esc(x)}</span>`).join(' ') : esc(t);
 const RNG = s => String(s).replace(/[–-](?=\d)/g, '~');
 const INTRO = ['나의 복음과 예수 그리스도를 전파함은', '영세 전부터 감추어졌다가 이제는 나타내신 바 되었으며', '영원하신 하나님의 명을 따라 선지자들의 글로 말미암아', '모든 민족이 믿어 순종하게 하시려고 알게 하신 바', '그 신비의 계시를 따라 된 것이니', '이 복음으로', '너희를 능히 견고하게 하실 지혜로우신 하나님께', '예수 그리스도로 말미암아', '영광이 세세무궁하도록 있을지어다', '아멘'];
 const FONTS = [['serif', '명조'], ['serif-light', '가는 명조'], ['sans-kr', '고딕'], ['sans-light', '가는 고딕'], ['sys', '기본 글꼴']];
@@ -64,6 +67,7 @@ function defaults() {
     prog: { 1: { read: {}, hist: [] }, 2: { read: {}, hist: [] }, 3: { read: {}, hist: [] } },
     cnt: {}, recent: null, marks: [], bm: [], leap: null, lastBackup: null, tips: {},
     dy: {}, dyv: 2, cats: [], mcat: {}, guideSaved: {}, seenVer: '', fread: {}, mind: {}, foldPick: 'det', pm: null,
+    ux: {}, // 사용자가 직접 넣는 「더 깊고 넓게 읽기」(3-2단계): { 날id: [{ k: 'u1', code, ch, vs, ve, text }] } — 내장 번호(0,1,2…)와 겹치지 않게 'u' 이름표
   };
 }
 function normalize(s) {
@@ -91,6 +95,66 @@ function save() {
 async function saveUM() { const ok = DB ? await idbSet('um', UM) : false; if (!ok) toast('메모를 저장하지 못했습니다. 저장 공간을 확인해 주세요.', 4000); indexMemos(); }
 
 /* ---------- 데이터 ---------- */
+/* ---------- 내가 넣은 「더 깊고 넓게 읽기」 (이 휴대폰에만, 백업에 포함) ---------- */
+let UX_DUP = {}; // 날id → 앱에 이미 들어 있게 된 내 구절
+function mergeUX(boot) {
+  D.extra = {}; for (const id in D.extraB) D.extra[id] = D.extraB[id].slice();
+  for (const id in D.days) { const d = D.days[id]; d.x = D.extra[id] || []; d.pp = d.p.concat(d.x); }
+  D.vidx = null; const ix = vIndex(); UX_DUP = {};
+  for (const id in ST.ux || {}) { const d = D.days[id]; if (!d) continue;
+    for (const u of ST.ux[id]) { let all = true; for (let v = u.vs; v <= u.ve; v++) if (!ix[`${u.code}:${u.ch}:${v}`]) { all = false; break; }
+      if (all) { (UX_DUP[id] = UX_DUP[id] || []).push(u); continue; }
+      (D.extra[id] = D.extra[id] || []).push(u); ABBR_CODE[u.abbr] = u.code; }
+    d.x = D.extra[id] || []; d.pp = d.p.concat(d.x);
+    if (D.text[d.vol]) d.x.forEach((x, k) => { D.text[d.vol][`${id}-p${d.p.length + k + 1}`] = x.text; });
+  }
+  D.vidx = null;
+}
+function fixUX() { // 내 구절에 건 메모 연결을 지금 순서에 맞추기 (앱에 이미 들어오면 그쪽으로, 지웠으면 외부 참조로)
+  const fix = m => { if (!m || !m.anchors || !m.anchors.some(a => a.ux)) return false; const keep = [];
+    for (const a of m.anchors) { if (!a.ux) { keep.push(a); continue; }
+      const k = (D.extra[a.day] || []).findIndex(x => x.u === a.ux);
+      if (k >= 0) { a.x = k; keep.push(a); continue; }
+      const r = parseRef(a.ref), code = r ? r.code : null; if (!code) continue;
+      const res = vResolve({ code, abbr: (KBOOKS.find(b => b.code === code) || {}).abbr, ch: r.ch, a: a.v, b: a.v });
+      if (res.out.length) keep.push(res.out[0]); else { m.ext = m.ext || []; if (!m.ext.some(e => e.code === code && e.ch === r.ch && a.v >= e.a && a.v <= e.b)) m.ext.push({ code, ch: r.ch, a: a.v, b: a.v }); } }
+    m.anchors = keep; m._k = null; return true; };
+  let u = false, o = false; UM.forEach(m => { if (fix(m)) u = true; }); for (const id in ST.mo || {}) if (fix(ST.mo[id])) o = true;
+  if (u) saveUM(); if (o) save();
+}
+function uxSheet(dayId, u0) { // 「＋ 구절 추가」·수정
+  const sh = $('#sheet'), d = D.days[dayId];
+  sh.innerHTML = `<div class="what cent">더 깊고 넓게 읽기 · ${u0 ? '내 구절 수정' : '구절 추가'}</div>
+    <div class="uxf"><label>구절 위치</label><input class="field" id="uxr" placeholder="예: 룻 1:16~18" value="${u0 ? esc(u0.short) : ''}" autocomplete="off">
+    <label>본문</label><textarea class="field" id="uxt" rows="7" placeholder="성경 앱 등에서 복사해 붙여 넣으세요. “16 … 17 …”처럼 절 번호가 있으면 절마다 나눕니다.">${u0 ? esc(u0.text.map(([v, t]) => (u0.text.length > 1 ? v + ' ' : '') + t).join('\n')) : ''}</textarea>
+    <div class="vtip">${vlabel(d.vol)} ${dlabel(d)}의 「더 깊고 넓게 읽기」 끝에 붙습니다. 이 휴대폰에만 저장되고 백업 파일에 함께 들어갑니다.</div><div class="vmsg" id="uxm"></div></div>
+    <div class="vact">${u0 ? '<button class="btn" id="uxdel">삭제</button>' : ''}<button class="btn" id="uxno">취소</button><button class="btn dark" id="uxok">저장</button></div>`;
+  showSheet();
+  $('#uxno').onclick = () => hideSheet();
+  if (u0) $('#uxdel').onclick = () => { ST.ux[dayId] = (ST.ux[dayId] || []).filter(x => x !== u0); if (!ST.ux[dayId].length) delete ST.ux[dayId]; save(); hideSheet(); mergeUX(); fixUX(); allMemos(); indexMemos(); toast('내 구절을 삭제했습니다'); route(); };
+  $('#uxok').onclick = () => {
+    const r = vParse($('#uxr').value), raw = $('#uxt').value.trim(), msg = t => { $('#uxm').textContent = t; };
+    if (!r) return msg('“룻 1:16~18”처럼 책 이름, 장:절 순서로 적어 주세요');
+    if (r.err) return msg(`“${r.name}”은(는) 성경 책 이름으로 찾지 못했습니다`);
+    if (!raw) return msg('본문을 붙여 넣어 주세요');
+    const text = uxSplit(raw, r.a, r.b), b = KBOOKS.find(x => x.code === r.code), sh2 = vLab(r);
+    const u = Object.assign(u0 || { u: 'u' + Date.now().toString(36) }, { code: r.code, abbr: r.abbr, book: b.name, ch: r.ch, vs: r.a, ve: r.b, ref: `${b.name} ${r.ch}:${r.a}${r.b > r.a ? '~' + r.b : ''}`, short: sh2, text, mine: true });
+    ST.ux = ST.ux || {}; const arr = ST.ux[dayId] = ST.ux[dayId] || []; if (!u0) arr.push(u); save();
+    hideSheet(); mergeUX(); fixUX(); allMemos(); indexMemos();
+    toast(UX_DUP[dayId] && UX_DUP[dayId].includes(u) ? '앱에 이미 들어 있는 구절입니다' : '더 깊고 넓게 읽기에 넣었습니다'); route();
+  };
+}
+function uxSplit(raw, a, b) { // 절 번호(a, a+1, …)가 차례로 나오면 절마다, 아니면 한 덩어리
+  const t = raw.replace(/\r/g, '').replace(/[ \t]+/g, ' '), cuts = []; let exp = a; const re = /(^|\s)(\d{1,3})\s?(?=[^\d\s:~.,])/g; let m;
+  while ((m = re.exec(t)) && exp <= b) if (+m[2] === exp) { cuts.push([exp, m.index + m[1].length, re.lastIndex]); exp++; }
+  if (cuts.length < 2 || cuts[0][1] > 0) return [[a, t.replace(/\s*\n\s*/g, ' ').trim()]];
+  return cuts.map((c, i) => [c[0], t.slice(c[2], i + 1 < cuts.length ? cuts[i + 1][1] : t.length).replace(/\s*\n\s*/g, ' ').trim()]);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-uxadd]'); if (a) { e.stopPropagation(); return uxSheet(a.dataset.uxadd); }
+  const b = e.target.closest('[data-uxed]'); if (b) { e.stopPropagation(); const [id, u] = b.dataset.uxed.split('|'); const x = (ST.ux[id] || []).find(y => y.u === u); if (x) uxSheet(id, x); }
+}, true);
+
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); }
 async function loadVol(n) {
   if (!D.text[n]) { D.text[n] = await getJSON(`data/text-v${n}.json`); for (const id in D.extra || {}) { const d = D.days[id]; if (d && d.vol === n) d.x.forEach((x, k) => { D.text[n][`${id}-p${d.p.length + k + 1}`] = x.text; }); } }
@@ -108,14 +172,14 @@ async function boot() {
     D.st = st; D.guides = guides;
     let g = 0;
     for (const vol of st.volumes) vol.days.forEach((d, i) => { d.vol = vol.id; d.i = i; D.days[d.id] = d; D.order[d.id] = g++; d.p.forEach(p => { D.books[p.book] = p.abbr; p.ref = RNG(p.ref); }); d.x = []; d.pp = d.p; });
-    D.extra = await getJSON('data/extra.json').catch(() => ({}));
-    for (const id in D.extra) { const d = D.days[id]; if (!d) continue; d.x = D.extra[id]; d.pp = d.p.concat(d.x); }
+    D.extraB = await getJSON('data/extra.json').catch(() => ({}));
+    mergeUX(true);
     st.topics.forEach((t, k) => { t.n = k + 1; D.topics[t.id] = t; t.subs.forEach((s, j) => { D.subs[s.id] = s; s.tp = t.id; s.j = j; }); });
     for (const vol of st.volumes) vol.days.forEach(d => { const s = D.subs[d.s]; (s.days = s.days || []).push(d.id); d.p.forEach(p => { ABBR_CODE[p.abbr] = p.code; }); });
     for (const id in D.extra) D.extra[id].forEach(x => { ABBR_CODE[x.abbr] = x.code; });
     D.memos = (await idbGet('pm')) || [];
     D.memos.forEach((m, k) => { m.no = k + 1; m.builtin = true; });
-    indexMemos();
+    fixUX(); indexMemos();
     await loadVol(ST.set.vol);
     D.tseq = []; D.tidx = {}; D.st.topics.forEach(tp => tp.subs.forEach(sb => sb.days.forEach(id => { D.tidx[id] = D.tseq.length; D.tseq.push(id); }))); // 주제별 읽기 순서
     D.krvOK = await fetch('data/krv-v1.json', { method: 'HEAD' }).then(r => r.ok).catch(() => false);
@@ -201,7 +265,7 @@ const LOGO = `<svg class="logo" viewBox="0 0 200 172" aria-hidden="true"><g fill
 function bar(title, left = 'back', opts = {}) {
   const l = left === 'back' ? `<button data-act="back" aria-label="뒤로">${icon('back')}</button>` : `<span class="sp"></span>`;
   const r = opts.save ? `<span class="tools"><button class="topsave" id="${opts.saveId || 'es'}" aria-label="저장">${icon('check')}</button></span>` : opts.findOnly ? `<span class="tools"><button data-go="#/find" aria-label="찾기">${icon('search')}</button></span>` : !opts.tools ? '<span class="sp"></span>' : `<span class="tools"><button data-act="ui" class="uib" aria-label="화면 글자 크기"><span class="a">가</span><span class="b">가</span></button>${opts.find === false ? '' : `<button data-go="#/find" aria-label="찾기">${icon('search')}</button>`}</span>`;
-  const t = opts.logo ? `<b class="ttl">${LOGO}<span>${esc(title)}</span></b>` : `<b class="ttl gt ${opts.big ? 'big' : ''}">${opts.ic ? icon(opts.ic) : ''}<span>${esc(title)}</span></b>`;
+  const t = opts.logo ? `<b class="ttl">${LOGO}<span>${esc(title)}</span></b>` : opts.toc ? `<b class="ttl gt big"><span class="tgrp"><span class="gt">${opts.ic ? icon(opts.ic) : ''}<span>${esc(title)}</span></span><i class="tsep"></i><button class="ttoc" data-toc2="${opts.toc}">${icon('toc')}<span class="tt">목차</span></button></span></b>` : `<b class="ttl gt ${opts.big ? 'big' : ''}">${opts.ic ? icon(opts.ic) : ''}<span>${esc(title)}</span></b>`;
   return `<div class="bar">${l}${t}${r}</div>`;
 }
 // 아래 메뉴: 화면마다 알맞게 (아이콘만)
@@ -225,9 +289,9 @@ function sortPicker(btn) { // 정렬 고르기 (메모: 구절·날짜 / 모아 
   if (!p.hidden) { closeOverlay(); return; }
   const cur = memo ? (ST.set.msort || 'verse') : colSort;
   const opts = memo ? [['verse', '구절 순서'], ['date', '최신 순']] : [['bible', '성경 순서'], ['text', '책 순서'], ['recent', '최신 순']];
-  p.classList.add('fromnav'); navAbove(p, btn);
+  if (btn.closest('.nav')) { p.classList.add('fromnav'); navAbove(p, btn); } else { p.classList.remove('fromnav'); requestAnimationFrame(() => { const r = btn.getBoundingClientRect(), w = p.offsetWidth; p.style.bottom = 'auto'; p.style.top = (r.bottom + 6) + 'px'; p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; p.style.right = 'auto'; }); }
   p.innerHTML = `${PX}<div class="lab">정렬</div>${opts.map(([v, t]) => `<button class="srow ${v === cur ? 'on' : ''}" data-sv="${v}">${t}</button>`).join('')}`;
-  openOverlay(p);
+  openOverlay(p, () => { p.style.top = p.style.bottom = p.style.left = p.style.right = ''; });
   $$('[data-sv]', p).forEach(b => b.onclick = () => { if (memo) { ST.set.msort = b.dataset.sv; save(); } else colSort = b.dataset.sv; closeOverlay(); setTimeout(route, 30); });
 }
 function backupDue() {
@@ -256,7 +320,8 @@ document.addEventListener('click', e => {
   if (a === 'ui') uiPicker(b);
   if (a === 'sort') sortPicker(b);
 });
-function goBack() { if (history.state && history.state.base) go('#/'); else history.back(); }
+function goBack() { if (history.state && history.state.base) go(/^#\/memo\//.test(location.hash) ? '#/memos' : '#/', true); else history.back(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-toc2]'); if (b) go(b.dataset.toc2, true); });
 function uiPicker(btn) {
   const p = $('#uipop');
   if (!p.hidden) { closeOverlay(); return; }
@@ -352,6 +417,8 @@ function route() {
   const h = location.hash.replace(/^#\/?/, '');
   const [path, qs] = h.split('?');
   const seg = path.split('/'), q0 = new URLSearchParams(qs || '');
+  const prevHash = LAST_HASH; LAST_HASH = location.hash;
+  if (seg[0] === 'read') { const m = q0.get('m'); BAND_BACK = m && (prevHash.startsWith(`#/memo/${m}`) || (BAND_BACK === m && prevHash.startsWith('#/read/'))) ? m : null; }
   if (seg[0] !== 'read' && !(seg[0] === 'edit' && seg[1] === 'new' && q0.get('at'))) { clearDual(); deepOpen.clear(); } // 홈·목차·메모로 나가면 대역 해제 (읽다가 메모 쓰러 갈 때는 유지)
   const q = new URLSearchParams(qs || '');
   window.scrollTo(0, 0);
@@ -651,7 +718,7 @@ const stepLabel = (x, topic) => topic ? `${esc(x.p[0].ref)}${x.p.length > 1 ? ' 
 function dayHTML(day, opts = {}) {
   const tp = D.topics[day.t], sb = D.subs[day.s], T = !!opts.topic;
   let h = '', h2 = '';
-  if (!opts.noHead) h += `<div class="dayhead ${T ? 'topic' : ''}">${T ? '' : `<div class="vol">${vlabel(day.vol)}</div><h1>${dlabel(day)}</h1>`}<div class="tp">${esc(tp.title)}</div><div class="cln"></div><div class="st">${esc(sb.title)}</div></div>`;
+  if (!opts.noHead) h += `<div class="dayhead ${T ? 'topic' : ''}">${T ? '' : `<div class="vol">${vlabel(day.vol)}</div><h1>${dlabel(day)}</h1>`}<div class="tp">${brkT(tp.id, tp.title)}</div><div class="cln"></div><div class="st">${brkT(sb.id, sb.title)}</div></div>`;
   day.p.forEach((p, j) => {
     const pid = `${day.id}-p${j + 1}`;
     const bm = '';
@@ -662,10 +729,11 @@ function dayHTML(day, opts = {}) {
   if (day.x.length && !opts.noDeep) day.x.forEach((x, k) => {
     const pid = `${day.id}-p${day.p.length + k + 1}`, open = deepOpen.has(pid), full = /:/.test(x.ref) ? x.ref : x.ref + '장';
     D.text[day.vol][pid] = x.text;
-    deepH += `<div class="deep ${open ? 'open' : ''}" data-deep="${pid}"><button class="dh" data-dtg="${pid}"><span class="dl">더 깊고 넓게 읽기</span><span class="car">${icon(open ? 'chu' : 'chd')}${open ? '접기' : '펼치기'}</span><span class="dt">${esc(full)}</span></button>`;
-    if (open) { h2 = `<div class="phrow"><h2 class="ph" data-pid="${pid}">${esc(full)}</h2>${headTools(pid)}</div>${dualBarHTML(day, day.p.length + k)}`; x.text.forEach(([v, t]) => { h2 += verseHTML(day, pid, v, t); }); deepH += `<div class="dbody" data-pid="${pid}">${h2}</div><button class="dend" data-dtg="${pid}" data-end="1" aria-label="접기">${icon('chu')}</button>`; }
+    deepH += `<div class="deep ${open ? 'open' : ''} ${x.u ? 'mine' : ''}" data-deep="${pid}"><button class="dh" data-dtg="${pid}"><span class="dl">더 깊고 넓게 읽기${x.u ? '<em>내가 넣은 구절</em>' : ''}</span><span class="car">${icon(open ? 'chu' : 'chd')}${open ? '접기' : '펼치기'}</span><span class="dt">${esc(full)}</span></button>`;
+    if (open) { h2 = `<div class="phrow"><h2 class="ph" data-pid="${pid}">${esc(full)}</h2>${headTools(pid)}</div>${dualBarHTML(day, day.p.length + k)}`; x.text.forEach(([v, t]) => { h2 += verseHTML(day, pid, v, t); }); if (x.u) h2 += `<div class="uxrow"><button data-uxed="${day.id}|${x.u}">${icon('pen')}수정 · 삭제</button></div>`; deepH += `<div class="dbody" data-pid="${pid}">${h2}</div><button class="dend" data-dtg="${pid}" data-end="1" aria-label="접기">${icon('chu')}</button>`; }
     deepH += '</div>';
   });
+  if (!opts.noDeep && !opts.noEnd) { const dup = UX_DUP[day.id] || []; deepH += `<div class="uxadd">${dup.length ? `<div class="uxdup">내가 넣은 구절 중 앱에 이미 들어 있는 것: ${dup.map(u => `<button data-uxed="${day.id}|${u.u}">${esc(u.short)}</button>`).join(' ')}</div>` : ''}<button data-uxadd="${day.id}">＋ 더 깊고 넓게 읽기에 구절 추가</button></div>`; }
   if (!opts.noEnd) {
     const nxt = stepDay(day, 1, T);
     const sDays = sb.days, lastOfSub = sDays[sDays.length - 1] === day.id;
@@ -757,6 +825,7 @@ class Pager {
 }
 
 /* ---------- 읽기 화면 ---------- */
+let RD_RUN = null;
 async function vRead(id, at, fromMemo, deepX, topic) {
   if (RETURN_AT && RETURN_AT.day === id && !at) at = RETURN_AT.at; RETURN_AT = null;
   const day = D.days[id];
@@ -769,17 +838,23 @@ async function vRead(id, at, fromMemo, deepX, topic) {
   const tpT = D.topics[day.t].title, sbT = D.subs[day.s].title;
   const sl = SLIDE; SLIDE = '';
   $('#app').innerHTML = `<div class="reader ${mode === 'scroll' ? 'scrollmode' : ''} ${sl ? 'sl-' + sl : ''}" id="rd">
-    <div class="rhead ${topic ? 'tm' : ''}" id="rhd"><div class="rh1"><span class="rhl"><button class="rhome" data-go="#/" aria-label="홈">${icon('home')}</button><button class="rchip" data-rhome="${topic ? 'topic' : 'date'}"><span class="vn">${vlabel(day.vol)}</span>${topic ? '주제별 읽기' : '일자별 읽기'}</button></span><button class="rsr" data-go="#/find" aria-label="찾기">${icon('search')}</button></div>
-      ${topic ? '' : `<div class="rdate">${dlabel(day)}</div>`}<div class="rtp">${esc(tpT)}</div><div class="cln"></div><div class="rsb">${esc(sbT)}</div></div>
+    <div class="rhead ${topic ? 'tm' : ''} ${fromMemo ? 'frommemo' : ''}" id="rhd"><div class="rh1"><span class="rhl"><button class="rhome" data-go="#/" aria-label="홈">${icon('home')}</button><button class="rchip" data-rhome="${topic ? 'topic' : 'date'}"><span class="vn">${vlabel(day.vol)}</span>${topic ? '주제별 읽기' : '일자별 읽기'}</button></span><button class="rsr" data-go="#/find" aria-label="찾기">${icon('search')}</button></div>
+      ${topic ? '' : `<div class="rdate">${dlabel(day)}</div>`}<div class="rtp">${brkT(day.t, tpT)}</div><div class="cln"></div><div class="rsb">${brkT(day.s, sbT)}</div></div>
     ${fromMemo ? memoBand(fromMemo, id, at, deepX) : ''}
     <div class="pages" id="pg"><div class="flow" id="fl">${dayHTML(day, { noDeep: !!fromMemo && deepX == null, topic, noHead: true })}</div></div>
     <div class="pnum" id="pn"></div></div>`;
   const box = $('#pg'), fl = $('#fl'), rhd = $('#rhd'), mb = $('#mband');
   const placeTop = () => { const h = rhd.offsetHeight; document.documentElement.style.setProperty('--rhh', h + 'px'); if (mb) mb.style.top = h + 'px'; box.style.top = (h + (mb ? mb.offsetHeight : 0) + 14) + 'px'; };
   placeTop();
-  $('.rchip', rhd).onclick = e => { e.stopPropagation(); ST.set.home = e.currentTarget.dataset.rhome; save(); go('#/'); };
+  if ($('.rchip', rhd)) $('.rchip', rhd).onclick = e => { e.stopPropagation(); ST.set.home = e.currentTarget.dataset.rhome; save(); go('#/'); };
   const T = topic ? '&t=1' : '', T1 = topic ? '?t=1' : '';
-  const saveRecent = () => { const a = pager && pager.anchor(); if (a && !fromMemo) { const r = { day: id, pid: a.dataset.pid, v: +a.dataset.v, ts: Date.now() }; if (topic) ST.recentT = r; else { ST.recentD = r; ST.recent = r; } save(); } };
+  // 최근 읽은 곳: 일자별·주제별에서 읽으면 그쪽만, 메모·검색·되새김 등 다른 경로에서 열면 쪽을 넘기거나 5초 이상 머물렀을 때 둘 다
+  const other = !!fromMemo || new URLSearchParams(location.hash.split('?')[1] || '').get('o') === '1';
+  let real = !other, first = null; const myRun = {}; RD_RUN = myRun;
+  const saveRecent = () => { const a = pager && pager.anchor(); if (!a) return; const k = a.dataset.pid + ':' + a.dataset.v;
+    if (!real) { if (first == null) { first = k; return; } if (k === first) return; real = true; }
+    const r = { day: id, pid: a.dataset.pid, v: +a.dataset.v, ts: Date.now() }; if (other) { ST.recentT = r; ST.recentD = r; ST.recent = r; } else if (topic) ST.recentT = r; else { ST.recentD = r; ST.recent = r; } save(); };
+  if (other) setTimeout(() => { if (RD_RUN !== myRun || !pager) return; real = true; saveRecent(); }, 5000);
   const hint = () => {};
   let sT;
   pager = new Pager(box, fl, mode, {
@@ -1032,7 +1107,7 @@ function verseSheet() {
     <div class="vtop"><span>${esc(refOf(it))}</span>${partial ? '<button class="whole" data-whole="1">구절 전체</button>' : ''}</div>
 
     ${SH_POP ? `<div class="pop">${SH_POP === 'hl' ? HL.map((c, i) => `<button class="dot ${on('hl', c) ? 'on' : ''}" style="background:${c}" data-mk="hl" data-c="${c}" aria-label="${HL_NAME[i]} 칠하기"></button>`).join('') : UL.map(c => `<button class="ulb ${on('ul', c) ? 'on' : ''}" style="--c:${c}" data-mk="ul" data-c="${c}" aria-label="밑줄"></button>`).join('')}</div>` : ''}
-    <div class="vgrid2 ${ai ? '' : 'noai'}">${ai ? `<button class="aib" data-ai="ask">${icon('ask')}<span>AI와<br>간단 Q&amp;A</span></button>` : ''}<div class="vrow">${B('data-pop="hl"', `<span class="hlg">${icon('hl')}</span>`, '형광펜', hlOn || SH_POP === 'hl')}${B('data-pop="ul"', '<span class="uglyph">U</span>', '밑줄', ulOn || SH_POP === 'ul')}${B('data-mk="b"', '<span class="bglyph">B</span>', '진하게', on('b'))}${B('data-mk="clear"', icon('er'), '삭제')}</div>
+    <div class="vgrid2 ${ai ? '' : 'noai'}">${ai ? `<button class="aib" data-ai="ask">${icon('ask')}<span>AI와<br>간단 Q&amp;A</span></button>` : ''}<div class="vrow">${B('data-pop="hl"', `<span class="hlg">${icon('hl')}</span>`, '하이라이트', hlOn || SH_POP === 'hl')}${B('data-pop="ul"', '<span class="uglyph">U</span>', '밑줄', ulOn || SH_POP === 'ul')}${B('data-mk="b"', '<span class="bglyph">B</span>', '진하게', on('b'))}${B('data-mk="clear"', icon('er'), '삭제')}</div>
       ${ai ? `<button class="aib" data-ai="tc">${icon('gem')}<span>AI로<br>번역 비교</span></button>` : ''}<div class="vrow">${B('data-a="memo"', icon('memo'), '메모')}${B('data-a="copy"', icon('copy'), '복사')}${B('data-a="share"', icon('share'), '공유')}<span class="vb"></span></div>
     </div></div>`;
   if (sh.hidden) showSheet();
@@ -1222,11 +1297,11 @@ async function vCol() {
     <select id="cv" class="field" style="width:auto;padding:6px 8px">${['전체', '제1권', '제2권', '제3권'].map((t, k) => `<option value="${k}" ${k === colVol ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
   $('#app').innerHTML = `<div class="screen">${bar('되새김', 'back', { findOnly: true, ic: 'bmk', big: true })}<div class="body">${ctl}<div class="card list" id="cl"></div></div>${nav('col', { ctx: 'col' })}</div>`;
   const draw = () => {
-    let rows = ST.marks.filter(m => D.days[m.day]).map(m => {
+    const one = new Map(); ST.marks.filter(m => D.days[m.day]).forEach(m => { const k = `${m.pid}:${m.v}:${m.s}:${m.e}`, o = one.get(k); if (!o || m.ts > o.ts) one.set(k, m); }); // 하이라이트·밑줄·진하게를 겹쳐 했어도 한 번만
+    let rows = [...one.values()].map(m => {
       const tx = vtext(m.pid, m.v).slice(m.s, m.e), p = D.days[m.day].pp[+m.pid.split('-p')[1] - 1];
-      const st = m.k === 'hl' ? `background:${m.c}` : m.k === 'ul' ? `text-decoration:underline;text-decoration-color:${m.c};text-decoration-thickness:2px` : 'font-weight:700';
       return { ord: D.order[m.day] * 1000 + m.v + m.s / 1e4, bk: (p ? bkey(p.code, p.ch, m.v) : 0) + m.s / 1e4, ts: m.ts, vol: D.days[m.day].vol,
-        html: `<button class="it" data-go="#/read/${m.day}?at=${m.pid}:${m.v}"><span class="t">${refShort(m.pid, m.v)} · ${locLabel(m.day)}</span><span class="q"><span style="${st}">${esc(tx)}</span></span><span class="m">${fmtDate(m.ts)}</span></button>` };
+        html: `<button class="it" data-go="#/read/${m.day}?at=${m.pid}:${m.v}&o=1"><span class="t">${refShort(m.pid, m.v)} · ${locLabel(m.day)}</span><span class="q">${esc(tx)}</span><span class="m">${fmtDate(m.ts)}</span></button>` };
     });
     if (colVol) rows = rows.filter(r => r.vol === colVol);
     rows.sort((a, b) => colSort === 'recent' ? b.ts - a.ts : colSort === 'text' ? a.ord - b.ord : a.bk - b.bk || a.ord - b.ord);
@@ -1238,7 +1313,7 @@ async function vCol() {
 
 /* ---------- 메모: 색인·분류 ---------- */
 function allMemos() { // 내장 메모를 휴대폰에서 고친 내용(ST.mo)은 묶음이 바뀌어도 그대로
-  if (ST.mo) for (const m of D.memos) { const o = ST.mo[m.id]; if (o) { if (o.title != null) m.title = o.title; if (o.cats) m.cats = o.cats; if (o.anchors) { if (!m._a0) m._a0 = { anchors: m.anchors, ref: m.ref }; m.anchors = o.anchors; m.ref = o.ref; m._k = null; } else if (m._a0) { m.anchors = m._a0.anchors; m.ref = m._a0.ref; m._a0 = null; m._k = null; } } }
+  if (ST.mo) for (const m of D.memos) { const o = ST.mo[m.id]; if (o) { if (o.title != null) m.title = o.title; if (o.cats) m.cats = o.cats; if (o.anchors) { if (!m._a0) m._a0 = { anchors: m.anchors, ref: m.ref, ext: m.ext, repExt: m.repExt, repX: m.repX }; m.anchors = o.anchors; m.ref = o.ref; m.ext = o.ext || []; m.repExt = !!o.repExt; m.repX = !!o.repX; m._k = null; } else if (m._a0) { Object.assign(m, m._a0); m._a0 = null; m._k = null; } } }
   return D.memos.concat(UM);
 }
 function memoById(id) { return allMemos().find(m => m.id === id); }
@@ -1248,7 +1323,7 @@ function indexMemos() {
   // 메모 아이콘 자리: 대표 구절·관련 구절마다 한 절이면 그 절, 여러 절이면 마지막 절 (같은 메모는 한 자리에 한 번)
   for (const m of allMemos()) {
     let r; try { r = memoRel(m); } catch (e) { continue; }
-    [r.rep].concat(r.others).filter(Boolean).forEach(i => { const k = i.pid + ':' + i.b, a = (D.memoMark[k] = D.memoMark[k] || []); if (!a.includes(m.id)) a.push(m.id); });
+    [r.rep].concat(r.others).filter(i => i && !i.ext).forEach(i => { const k = i.pid + ':' + i.b, a = (D.memoMark[k] = D.memoMark[k] || []); if (!a.includes(m.id)) a.push(m.id); });
   }
 }
 function catsOf(m) { return ST.mcat[m.id] || m.cats || []; }
@@ -1257,7 +1332,8 @@ const styleShort = m => m.style === '전도 대화체' ? '대화' : m.style === 
 function memoKey(m) { // 성경 순서 열쇠 (구절 없는 메모는 맨 아래)
   if (m._k != null) return m._k;
   const a = (m.anchors || [])[0]; let k = Infinity;
-  if (a && a.x != null && D.extra[a.day] && D.extra[a.day][a.x]) { const x = D.extra[a.day][a.x]; k = bkey(x.code, x.ch, a.v); }
+  if (m.repExt && m.ext && m.ext[0]) { const e = m.ext[0]; k = bkey(e.code, e.ch, e.a); }
+  else if (a && a.x != null && D.extra[a.day] && D.extra[a.day][a.x]) { const x = D.extra[a.day][a.x]; k = bkey(x.code, x.ch, a.v); }
   else if (a && D.days[a.day]) { const pi = findPidIdx(a.day, a.v, a.ref), p = D.days[a.day].pp[pi - 1]; if (p) k = bkey(p.code, p.ch, a.v); }
   return (m._k = k);
 }
@@ -1274,7 +1350,10 @@ function parseRef(r) { const m = String(r || '').match(/^(\S+)\s+(\d+):(\d+)/); 
 let ABBR_CODE = {};
 function bkey(code, ch, v) { return BOOKS.indexOf(code) * 1e6 + ch * 1e3 + v; }
 function memoRel(m) {
-  const items = [], an = (m.anchors || []).filter(a => a.x == null).map(a => { const pi = findPidIdx(a.day, a.v, a.ref), pid = `${a.day}-p${pi}`, p = D.days[a.day].pp[pi - 1]; return { day: a.day, pid, p, v: a.v }; });
+  const prom = [], extL = []; // 외부 참조가 앱(내장·내 구절)에 들어오면 저절로 연결
+  for (const e of m.ext || []) { const b = KBOOKS.find(x => x.code === e.code), r = b ? vResolve({ code: e.code, abbr: b.abbr, ch: e.ch, a: e.a, b: e.b }) : { out: [], missing: [1] }; if (!r.missing.length && r.out.length) prom.push(...r.out); else extL.push(e); }
+  const anc = (m.anchors || []).concat(prom), repProm = m.repExt && m.ext && m.ext[0] && !extL.includes(m.ext[0]);
+  const items = [], an = anc.filter(a => a.x == null).map(a => { const pi = findPidIdx(a.day, a.v, a.ref), pid = `${a.day}-p${pi}`, p = D.days[a.day].pp[pi - 1]; return { day: a.day, pid, p, v: a.v }; });
   an.sort((x, y) => bkey(x.p.code, x.p.ch, x.v) - bkey(y.p.code, y.p.ch, y.v) || D.order[x.day] - D.order[y.day]);
   for (const a of an) {
     const last = items[items.length - 1];
@@ -1282,45 +1361,80 @@ function memoRel(m) {
     else if (!(last && !last.x && last.pid === a.pid && a.v >= last.a && a.v <= last.b)) items.push({ day: a.day, pid: a.pid, p: a.p, a: a.v, b: a.v });
   }
   const cited = parseRef(m.ref);
+  const xa = anc.filter(a => a.x != null && D.extra[a.day] && D.extra[a.day][a.x]).sort((x, y) => x.day < y.day ? -1 : x.day > y.day ? 1 : x.x - y.x || x.v - y.v);
+  for (const a of xa) { const x = D.extra[a.day][a.x], last = items[items.length - 1];
+    if (last && last.inX && last.day === a.day && last.inX.k === a.x && a.v === last.b + 1) last.b = a.v;
+    else if (!(last && last.inX && last.day === a.day && last.inX.k === a.x && a.v >= last.a && a.v <= last.b)) items.push({ day: a.day, pid: `${a.day}-p${D.days[a.day].p.length + a.x + 1}`, p: x, a: a.v, b: a.v, inX: { k: a.x } }); }
   for (const id in D.extra) D.extra[id].forEach((x, k) => {
-    const hit = cited && cited.code === x.code && cited.ch === x.ch && cited.v >= x.vs && cited.v <= x.ve;
-    const viaAnchor = (m.anchors || []).some(a => { const r = parseRef(a.ref); return r && r.code === x.code && r.ch === x.ch && r.v >= x.vs && r.v <= x.ve; });
+    const hit = cited && cited.code === x.code && cited.ch === x.ch && cited.v >= x.vs && cited.v <= x.ve && !xa.some(a => a.day === id && a.x === k && a.v === cited.v);
+    const viaAnchor = (m.anchors || []).some(a => { if (a.x != null) return false; const r = parseRef(a.ref); return r && r.code === x.code && r.ch === x.ch && r.v >= x.vs && r.v <= x.ve; }) || (m.repX && cited && cited.code === x.code && cited.ch === x.ch && cited.v === x.vs);
     if (hit || viaAnchor) items.push({ x: true, day: id, k, pid: `${id}-p${D.days[id].p.length + k + 1}`, p: x, a: x.vs, b: x.ve });
   });
+  const exts = extL.map(e => extItem(e));
+  items.push(...exts);
   items.sort((x, y) => bkey(x.p.code, x.p.ch, x.a) - bkey(y.p.code, y.p.ch, y.a));
-  const seen = new Set(); for (let i = 0; i < items.length; i++) { const k = (items[i].x ? 'x' : '') + relLabel(items[i]); if (seen.has(k)) { items.splice(i, 1); i--; } else seen.add(k); }
+  const seen = new Set(); for (let i = 0; i < items.length; i++) { const k = (items[i].x ? 'x' : items[i].ext ? 'e' : items[i].inX ? 'i' : '') + relLabel(items[i]); if (seen.has(k)) { items.splice(i, 1); i--; } else seen.add(k); }
   let rep = null;
-  if (cited) rep = items.find(i => !i.x && i.p.code === cited.code && i.p.ch === cited.ch && cited.v >= i.a && cited.v <= i.b);
+  if (m.repExt && !repProm && exts[0] && exts[0].e === m.ext[0]) { const e0 = exts[0]; rep = items.find(i => i.ext && i.p.code === e0.p.code && i.p.ch === e0.p.ch && i.a === e0.a && i.b === e0.b) || null; }
+  if (!rep && cited && m.repX) rep = items.find(i => i.x && i.p.code === cited.code && i.p.ch === cited.ch && cited.v === i.a) || null;
+  if (!rep && cited) rep = items.find(i => !i.x && !i.ext && i.p.code === cited.code && i.p.ch === cited.ch && cited.v >= i.a && cited.v <= i.b);
   if (!rep && cited) { const xi = items.find(i => i.x && i.p.code === cited.code && i.p.ch === cited.ch && cited.v >= i.a && cited.v <= i.b); if (xi) rep = { day: xi.day, pid: xi.pid, p: xi.p, a: cited.v, b: cited.v, inX: xi }; }
-  if (!rep) rep = items.find(i => !i.x) || null;
+  if (!rep) rep = items.find(i => !i.x && !i.ext) || null;
   return { rep, others: items.filter(i => i !== rep) };
 }
 const relLabel = i => i.x ? i.p.short : `${i.p.abbr} ${i.p.ch}:${i.a}${i.b !== i.a ? '~' + i.b : ''}`;
 const relHref = (i, mid) => i.x ? `#/read/${i.day}?x=${i.k}&m=${mid}` : i.inX ? `#/read/${i.day}?x=${i.inX.k}&at=${i.pid}:${i.a}&m=${mid}` : `#/read/${i.day}?at=${i.pid}:${i.a}&m=${mid}`;
+// 앱에 없는 구절(외부 참조): 권·장·절만 보관하고 링크는 걸지 않음. 누르면 [복사] · [구글에서 보기]
+function extItem(e) { const b = KBOOKS.find(x => x.code === e.code) || { abbr: e.code, name: e.code }; return { ext: true, e, p: { code: e.code, abbr: b.abbr, name: b.name, ch: e.ch }, a: e.a, b: e.b }; }
+const extFull = i => `${i.p.name} ${i.p.ch}:${i.a}${i.b !== i.a ? '~' + i.b : ''}`;
+const extAttr = i => `data-ext="${esc(i.p.code + ':' + i.p.ch + ':' + i.a + ':' + i.b)}"`;
+function extPop(btn) {
+  const [code, ch, a, b] = btn.dataset.ext.split(':'), i = extItem({ code, ch: +ch, a: +a, b: +b }), full = extFull(i);
+  const q = `${i.p.name} ${i.p.ch}:${i.a}${i.b !== i.a ? '-' + i.b : ''} 개역개정 4판`;
+  edPop(btn, `<div class="lab">${esc(full)}</div><div class="extbtns"><button data-ex="copy" aria-label="구절 위치 복사">${icon('copy')}</button><button data-ex="web" aria-label="구글에서 보기">${icon('websearch')}</button></div>`, p => {
+    $('[data-ex="copy"]', p).onclick = () => { closeOverlay(); copy(full); toast('복사했습니다'); };
+    $('[data-ex="web"]', p).onclick = () => { closeOverlay(); openExt('https://www.google.com/search?q=' + encodeURIComponent(q)); };
+  });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-ext]'); if (b) { e.preventDefault(); e.stopPropagation(); extPop(b); } }, true);
+let REL_OPEN = false; // 관련 구절 펼침 (메모 보기)
+function relChip(i, mid) { return i.ext ? `<button class="extchip" ${extAttr(i)}>${esc(relLabel(i))}</button>` : `<button class="${i.x ? 'xchip' : ''}" data-go="${relHref(i, mid)}">${esc(relLabel(i))}</button>`; }
 function memoHeadHTML(m) {
   const { rep, others } = memoRel(m);
   if (!rep && !others.length) return '';
   let h = '<div class="mhbox">';
-  if (rep) {
+  if (rep && rep.ext) h += `<div class="repbox ext"><button class="rl rlg" ${extAttr(rep)}><span class="ri">${icon('flag')}<b>대표 구절 · ${esc(relLabel(rep))}</b></span><span class="rgo">${icon('websearch')}</span></button><div class="rtx">앱에 없는 구절입니다</div></div>`;
+  else if (rep) {
     const t = vtext(rep.pid, rep.a), more = rep.b > rep.a;
-    h += `<div class="repbox"><div class="rl"><span class="ri">${icon('flag')}<b>대표 구절 · ${esc(relLabel(rep))}</b></span><button data-go="${relHref(rep, m.id)}">${locLabel(rep.day)} ›</button></div>
+    h += `<div class="repbox"><button class="rl rlg" data-go="${relHref(rep, m.id)}"><span class="ri">${icon('flag')}<b>대표 구절 · ${esc(relLabel(rep))}</b></span><span class="rgo">${icon('fwd')}</span></button>
       <div class="rt" id="rt"><span class="n">${rep.a}</span>${esc(t)}${more ? ` <span class="ell">…</span> <button class="rmore" id="rmore">(${rep.a + 1}${rep.b > rep.a + 1 ? '~' + rep.b : ''}절 전체 보기)</button>` : ''}</div></div>`;
   }
-  if (others.length) h += `<div class="relbox ${rep ? 'joined' : ''}"><div class="rchips"><span class="rlab">${icon('link')}관련 구절</span>${others.map(i => `<button class="${i.x ? 'xchip' : ''}" data-go="${relHref(i, m.id)}">${esc(relLabel(i))}</button>`).join('')}</div></div>`;
+  if (others.length) {
+    const fold = others.length > 3, open = !fold || REL_OPEN;
+    const sum = others.slice(0, 2).map(i => relLabel(i)).join(', ') + (others.length > 2 ? ` 외 ${others.length - 2}` : '');
+    h += `<div class="relbox ${rep ? 'joined' : ''} ${fold ? 'fold' : ''} ${open ? 'open' : ''}">${fold ? `<button class="relhd" id="relhd"><span class="rlab">${icon('link')}관련 구절 ${others.length}</span>${open ? '' : `<span class="rsum">${esc(sum)}</span>`}${icon(open ? 'chu' : 'chd', 'i rch')}</button>` : ''}<div class="rchips"${open ? '' : ' hidden'}>${fold ? '' : `<span class="rlab">${icon('link')}관련 구절</span>`}${others.map(i => relChip(i, m.id)).join('')}</div></div>`;
+  }
   return h + '</div>';
 }
 function bindMemoHead(m) {
+  const hd = $('#relhd'); if (hd) hd.onclick = e => { e.stopPropagation(); REL_OPEN = !REL_OPEN; const box = $('.mhbox'); if (box) { box.outerHTML = memoHeadHTML(m); bindMemoHead(m); } };
   const b = $('#rmore'); if (!b) return;
   b.onclick = () => { const { rep } = memoRel(m); let h = ''; for (let v = rep.a; v <= rep.b; v++) h += `<span class="n">${v}</span>${esc(vtext(rep.pid, v))} `; $('#rt').innerHTML = h; };
 }
 function memoBand(mid, dayId, at, deepX) {
   const m = memoById(mid); if (!m) return '';
   const { rep, others } = memoRel(m), cur = at ? at.split(':') : null;
-  const isCur = i => (deepX != null && i.x && i.day === dayId && i.k === +deepX && !cur) || (cur && i.pid === cur[0] && +cur[1] >= i.a && +cur[1] <= i.b) || (i.inX && deepX != null && cur && i.inX.k === +deepX && i.pid === cur[0]);
-  const all = (rep ? [rep] : []).concat(others).sort((x, y) => bkey(x.p.code, x.p.ch, x.a) - bkey(y.p.code, y.p.ch, y.a)).filter(i => !isCur(i));
-  return `<div class="mband" id="mband"><button class="mb-back" data-mb="${mid}">메모로 돌아가기 ›</button>${all.length ? `<div class="rchips">${all.map(i => `<button class="${i.x ? 'xchip' : ''}" data-go="${relHref(i, mid)}" data-rep="${i === rep ? 1 : ''}">${i === rep ? icon('flag', 'i fl') : ''}${esc(relLabel(i))}</button>`).join('')}</div>` : ''}</div>`;
+  const isCur = i => !i.ext && ((deepX != null && i.x && i.day === dayId && i.k === +deepX && !cur) || (cur && i.pid === cur[0] && +cur[1] >= i.a && +cur[1] <= i.b) || (i.inX && deepX != null && cur && i.inX.k === +deepX && i.pid === cur[0]));
+  const all = (rep ? [rep] : []).concat(others).sort((x, y) => bkey(x.p.code, x.p.ch, x.a) - bkey(y.p.code, y.p.ch, y.a));
+  const d = D.days[dayId];
+  return `<div class="mband" id="mband"><button class="mb-back" data-mb="${mid}">${icon('back')}${icon('memos', 'i mic')}<span class="mbt">${esc(m.title || '(제목 없음)')}</span></button>${all.length ? `<div class="mrel"><div class="mrl">관련 구절</div><div class="rchips">${all.map(i => i.ext ? `<button class="extchip" ${extAttr(i)}>${i === rep ? icon('flag', 'i fl') : ''}${esc(relLabel(i))}</button>` : `<button class="${i.x ? 'xchip' : ''} ${isCur(i) ? 'cur' : ''}" data-bgo="${relHref(i, mid)}" data-rep="${i === rep ? 1 : ''}">${i === rep ? icon('flag', 'i fl') : ''}${esc(relLabel(i))}</button>`).join('')}</div></div>` : ''}${d ? `<div class="mloc">${vlabel(d.vol)} ${dlabel(d)}</div>` : ''}</div>`;
 }
-function bindBand() { const b = $('[data-mb]'); if (b) b.onclick = () => go(`#/memo/${b.dataset.mb}`); }
+let LAST_HASH = '', BAND_BACK = null; // 메모에서 들어왔으면 ‹는 뒤로 가기(메모 그 자리로)
+function bindBand() {
+  const b = $('[data-mb]'); if (b) b.onclick = () => { if (BAND_BACK === b.dataset.mb) history.back(); else go(`#/memo/${b.dataset.mb}`); };
+  $$('[data-bgo]').forEach(x => x.onclick = () => { if (x.classList.contains('cur')) return; go(x.dataset.bgo, true); }); // 띠 안에서 옮겨 다니면 바꿔 끼우기
+  const c = $('#mband .cur'); if (c) c.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
 
 /* ---------- Memo 목차 (분류별) ---------- */
 let mOpen = null, mQuery = '';
@@ -1328,6 +1442,10 @@ function memoRow(m, cat) {
   const main = catsOf(m)[0], a = (m.anchors || [])[0], st = styleShort(m);
   const badge = cat && main && main !== cat ? `<span class="cbadge">${esc(main)}</span>` : '';
   return `<button class="mit" data-go="#/memo/${m.id}"><span class="mt">${esc(m.title || '(제목 없음)')}${st ? ` <span class="tag style">${st}</span>` : ''}</span>${badge}<span class="mm2">${a ? esc(m.ref || a.ref) + ' · ' : ''}${memoDates(m)}</span></button>`;
+}
+function recentMemoHTML() { // 메모 홈 아래: 마지막으로 읽던 메모 (그 자리로)
+  const r = ST.recentM, m = r && memoById(r.id); if (!m) return '';
+  return `<button class="card mrecent" data-go="#/memo/${m.id}?r=1"><span class="legend">최근 읽은 곳</span><span class="mrt">${esc(m.title || '(제목 없음)')}</span><span class="mrs">${m.ref ? esc(m.ref) + ' · ' : ''}이어 읽기 ›</span></button>`;
 }
 function vMemoList() {
   const ms = allMemos().slice().sort(memoSort), cats = catList();
@@ -1339,8 +1457,8 @@ function vMemoList() {
   const list = `<div class="card mtoc">${groups.map(([c, arr]) => `<button class="crow ${mOpen[c] ? 'open' : ''}" data-cat="${esc(c)}"><span>${esc(c)}</span><span class="cnt">${arr.length}${fx(mOpen[c])}</span></button>${mOpen[c] ? `<div class="cbody">${arr.length ? arr.map(m => memoRow(m, c)).join('') : '<div class="empty small">아직 이 분류에 넣은 메모가 없습니다.</div>'}</div>` : ''}`).join('')}
       <button class="crow add" id="addcat"><span>＋ 분류 추가</span></button></div>`;
   $('#app').innerHTML = `<div class="screen">${bar('메모', 'back', { findOnly: true, ic: 'memos', big: true })}<div class="body">
-    <div class="mhead"><b>Memo · 묵상&amp;연구</b><span class="row"><button class="btn sm" data-go="#/edit/new">${icon('memonew')}새 메모</button><button class="xall" id="mx" aria-label="${allOpen ? '모두 접기' : '모두 펼치기'}">${icon(allOpen ? 'collapse' : 'expand')}</button></span></div>
-    ${list}</div>${nav('memo', { ctx: 'memo', sort: true })}</div>`;
+    <div class="mhead"><b>Memo · 묵상&amp;연구</b><span class="row"><button class="btn sm" data-go="#/edit/new">${icon('memonew')}새 메모</button><button class="xall" data-act="sort" aria-label="정렬">${icon('sort')}</button><button class="xall" id="mx" aria-label="${allOpen ? '모두 접기' : '모두 펼치기'}">${icon(allOpen ? 'collapse' : 'expand')}</button></span></div>
+    ${list}${recentMemoHTML()}</div>${nav('memo', { ctx: 'memo' })}</div>`;
   $('#mx').onclick = () => { mOpen = {}; if (!allOpen) groups.forEach(([c]) => mOpen[c] = true); vMemoList(); };
   $$('[data-cat]').forEach(b => b.onclick = () => { mOpen[b.dataset.cat] = !mOpen[b.dataset.cat]; const y = scrollY; vMemoList(); scrollTo(0, y); });
   if ($('#addcat')) $('#addcat').onclick = () => addCat(vMemoList);
@@ -1371,7 +1489,10 @@ async function vMemo(id) {
   const st = styleShort(m), cs = catsOf(m);
   const badges = (cs.length ? cs.map(c => `<button class="tag cat" data-pick>${esc(c)}</button>`).join('') : '<button class="tag cat un" data-pick>미분류</button>') + (st ? `<span class="tag style">${st}</span>` : '');
   const hasOrig = !!m.orig, onlyOrig = hasOrig && !m.html;
-  $('#app').innerHTML = `<div class="screen">${bar('메모', 'back', { findOnly: true, ic: 'memos', big: true })}
+  const back = new URLSearchParams(location.hash.split('?')[1] || '').get('r') === '1' && ST.recentM && ST.recentM.id === id ? ST.recentM : null;
+  if (MEMO_CUR !== id) REL_OPEN = false;
+  ST.recentM = { id, y: back ? back.y : 0, pg: back ? back.pg : 0, ts: Date.now() }; save(); MEMO_CUR = id;
+  $('#app').innerHTML = `<div class="screen mview">${bar('메모', 'back', { findOnly: true, ic: 'memos', toc: '#/memos' })}
     <div class="body memo">
       <div class="row between"><span class="lab">${memoDates(m)}</span><span class="row" style="gap:5px">${badges}</span></div>
       <h1>${esc(m.title || '(제목 없음)')}</h1>
@@ -1383,12 +1504,12 @@ async function vMemo(id) {
         <button class="quiet" data-go="#/edit/${m.id}">${icon('pen')}수정</button><button class="quiet" id="mcopy">${icon('copy')}복사</button><button class="quiet" id="mshare">${icon('share')}공유</button>
         ${m.builtin ? '' : `<button class="quiet" id="mdel">${icon('x')}삭제</button>`}
       </div>
-    </div>${nav('memo', { ctx: 'memo' })}</div>`;
+    </div></div>`;
   if ($('#ov')) $('#ov').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#ov button').forEach(x => x.classList.toggle('on', x === b)); $('#mb').innerHTML = b.dataset.v === 'o' ? m.orig : htmlOf(m); if (b.dataset.v !== 'o') applyFolds(m); else { const f = $('#fall'); if (f) f.remove(); } memoEnhance(m); };
   $$('[data-pick]').forEach(b => b.onclick = () => catPicker(m, () => vMemo(id)));
   bindMemoHead(m);
   if (!onlyOrig) { applyFolds(m); bindMemoMenu(m); }
-  fitTitle($('.memo > h1')); setTimeout(memoPager, 50);
+  fitTitle($('.memo > h1')); setTimeout(() => { memoPager(back ? back.pg : 0); if (back && (ST.set.mmode || 'scroll') !== 'page') window.scrollTo(0, back.y); }, 50);
   const text = () => `${m.title || ''}\n${(m.anchors || []).map(a => a.ref).join(', ')}\n\n${$('#mb').innerText}`.trim();
   $('#mcopy').onclick = () => { copy(text()); toast('메모를 복사했습니다'); };
   MEMO_DL = () => { const t = text(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' })); a.download = `${(m.title || '메모').replace(/[\\/:*?"<>|]/g, '').slice(0, 40)}.txt`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('메모를 글 파일로 내려받았습니다'); };
@@ -1495,7 +1616,7 @@ function vResolve(r) { // 연결할 날 고르기: 범위 전체가 있는 첫�
   const ix = vIndex(), vs = []; for (let v = r.a; v <= r.b && vs.length < 200; v++) vs.push(v);
   const lists = vs.map(v => ix[`${r.code}:${r.ch}:${v}`] || []), missing = vs.filter((v, i) => !lists[i].length);
   const same = (e, f) => e.id === f.id && e.x === f.x, whole = lists[0].find(e => lists.every(l => l.some(f => same(e, f))));
-  const out = vs.map((v, i) => { const e = whole || lists[i][0]; if (!e) return null; const a = { day: e.id, v, ref: `${r.abbr} ${r.ch}:${v}` }; if (e.x != null) a.x = e.x; return a; }).filter(Boolean);
+  const out = vs.map((v, i) => { const e = whole || lists[i][0]; if (!e) return null; const a = { day: e.id, v, ref: `${r.abbr} ${r.ch}:${v}` }; if (e.x != null) { a.x = e.x; const xo = D.extra[e.id][e.x]; if (xo && xo.u) a.ux = xo.u; } return a; }).filter(Boolean);
   return { out, missing };
 }
 const vLab = r => `${r.abbr} ${r.ch}:${r.a}${r.b !== r.a ? '~' + r.b : ''}`;
@@ -1513,42 +1634,84 @@ function vFindRefs(text) { // 글 속 구절 표기 찾기
   while ((m = re.exec(text))) { const b = KB_BY[m[2]], a = +m[4], z = Math.max(a, +(m[5] || a)), r = { code: b.code, abbr: b.abbr, ch: +m[3], a, b: z }, k = vLab(r); if (!seen.has(k)) { seen.add(k); res.push(r); } }
   return res;
 }
-function versePicker(anchors0, text, done) {
-  let A = anchors0.slice(), mode = 'books', pk = {}, found = null, msg = '';
+// 연결 상태 L = { anchors, ref, ext, repExt } — 대표 구절은 ref(또는 repExt면 ext[0]), 나머지는 관련 구절
+function linkFix(L) { // 대표 구절이 사라졌으면 남은 것 중 첫 구절로
+  if (L.repExt && !L.ext.length) L.repExt = false;
+  if (L.repExt) { const e = L.ext[0]; L.ref = vLab(Object.assign({ abbr: (KBOOKS.find(x => x.code === e.code) || {}).abbr }, e)); return L; }
+  const r = memoRel(L).rep;
+  if (!r) { if (L.ext.length) { L.repExt = true; return linkFix(L); } L.ref = ''; return L; }
+  const pr = parseRef(L.ref); if (!(pr && pr.code === r.p.code && pr.ch === r.p.ch && pr.v >= r.a && pr.v <= r.b)) { L.ref = `${r.p.abbr} ${r.p.ch}:${r.a}`; L.repX = !!r.x; }
+  return L;
+}
+function linkSummary(L) { const { rep, others } = memoRel(L); return { rep, others }; }
+function linkDel(L, i) {
+  if (i.ext) { L.ext = L.ext.filter(e => !(e.code === i.p.code && e.ch === i.p.ch && e.a === i.a && e.b === i.b)); }
+  else if (i.x) { L.anchors = L.anchors.filter(a => !(a.x === i.k && a.day === i.day)); if (L.repX) L.repX = false; }
+  else if (i.inX) L.anchors = L.anchors.filter(a => !(a.x === i.inX.k && a.day === i.day && a.v >= i.a && a.v <= i.b));
+  else L.anchors = L.anchors.filter(a => !(a.x == null && a.day === i.day && `${a.day}-p${findPidIdx(a.day, a.v, a.ref)}` === i.pid && a.v >= i.a && a.v <= i.b));
+  if (!i.ext) L.ext = L.ext.filter(e => !(e.code === i.p.code && e.ch === i.p.ch && e.a <= i.b && e.b >= i.a)); // 앱에 들어와 저절로 연결된 외부 참조도 함께 빼기
+  const pr = parseRef(L.ref); if (pr && i.p.code === pr.code && i.p.ch === pr.ch && pr.v >= i.a && pr.v <= i.b) { L.ref = ''; if (i.ext) L.repExt = false; }
+  if (i.ext && L.repExt && !L.ext.length) L.repExt = false;
+  return linkFix(L);
+}
+function linkRep(L, i) { // 대표 구절로 (원래 대표 구절은 관련 구절로 남김)
+  const old = memoRel(L).rep;
+  if (old && old.inX && !L.anchors.some(a => a.x === old.inX.k && a.day === old.day && a.v === old.a)) for (let v = old.a; v <= old.b; v++) L.anchors.push({ day: old.day, v, ref: `${old.p.abbr} ${old.p.ch}:${v}`, x: old.inX.k });
+  L.repX = false;
+  if (i.ext) { L.ext = [i.e].concat(L.ext.filter(e => e !== i.e)); L.repExt = true; }
+  else { L.repExt = false; L.ref = `${i.p.abbr} ${i.p.ch}:${i.a}`; if (i.x) L.repX = true; }
+  return linkFix(L);
+}
+function versePicker(L0, text, done, opts = {}) {
+  const L = { anchors: (L0.anchors || []).slice(), ref: L0.ref || '', ext: (L0.ext || []).slice(), repExt: !!L0.repExt, repX: !!L0.repX };
+  linkFix(L);
+  let mode = 'books', pk = {}, found = opts.found || null, msg = opts.msg || '', relOpen = false;
   const sh = $('#sheet'), ix = vIndex();
-  const has = (code, ch, v) => A.some(a => { const r = parseRef(a.ref); return r && r.code === code && r.ch === ch && a.v === v; });
-  const add = r => { const { out, missing } = vResolve(r); const fresh = out.filter(a => !has(parseRef(a.ref).code, parseRef(a.ref).ch, a.v)); A = A.concat(fresh);
-    msg = missing.length === r.b - r.a + 1 ? `본문에 없는 구절입니다 · ${vLab(r)}` : missing.length ? `${vLab(r)} 중 ${missing.join(', ')}절은 본문에 없는 구절이라 빼고 연결했습니다` : fresh.length ? `${vLab(r)} 연결` : `이미 연결된 구절입니다 · ${vLab(r)}`; };
+  const has = (code, ch, v) => L.anchors.some(a => { const r = parseRef(a.ref); return r && r.code === code && r.ch === ch && a.v === v; });
+  const hasExt = r => L.ext.some(e => e.code === r.code && e.ch === r.ch && r.a >= e.a && r.b <= e.b);
+  const add = r => { // 앱에 있는 절은 연결, 없는 절은 외부 참조로 보관 (다른 구절에 억지로 잇지 않음)
+    const wasEmpty = !memoRel(L).rep && !L.ext.length;
+    const { out, missing } = vResolve(r); const fresh = out.filter(a => !has(parseRef(a.ref).code, parseRef(a.ref).ch, a.v)); L.anchors = L.anchors.concat(fresh);
+    const runs = []; missing.forEach(v => { const l = runs[runs.length - 1]; if (l && v === l.b + 1) l.b = v; else runs.push({ code: r.code, ch: r.ch, a: v, b: v }); });
+    let nx = 0; runs.forEach(x => { if (!hasExt(x)) { L.ext.push(x); nx++; } });
+    if (wasEmpty && !fresh.length && nx) L.repExt = true;
+    if (wasEmpty && fresh.length) { L.repExt = false; L.ref = fresh[0].ref; }
+    linkFix(L);
+    msg = missing.length === r.b - r.a + 1 ? (nx ? `앱에 없는 구절이라 외부 참조로 보관했습니다 · ${vLab(r)}` : `이미 보관한 외부 참조입니다 · ${vLab(r)}`) : missing.length ? `${vLab(r)} 중 ${missing.join(', ')}절은 앱에 없어 외부 참조로 보관했습니다` : fresh.length ? `${vLab(r)} 연결` : `이미 연결된 구절입니다 · ${vLab(r)}`;
+  };
   const inBooks = KBOOKS.filter(b => Object.keys(ix).some(k => k.startsWith(b.code + ':')));
   const chapters = code => [...new Set(Object.keys(ix).filter(k => k.startsWith(code + ':')).map(k => +k.split(':')[1]))].sort((a, b) => a - b);
   const verses = (code, ch) => Object.keys(ix).filter(k => k.startsWith(`${code}:${ch}:`)).map(k => +k.split(':')[2]).sort((a, b) => a - b);
+  const chip = (i, k, isRep) => `<span class="vchip ${isRep ? 'rep' : ''} ${i.ext ? 'ext' : ''}"><button data-rp="${k}">${isRep ? icon('flag') : ''}${esc(relLabel(i))} <small>${i.ext ? '외부 참조' : esc(locLabel(i.day)) + (i.x ? ' · 더 깊고 넓게' : '')}</small></button><button class="vx" data-del="${k}" aria-label="빼기">${icon('x')}</button></span>`;
   const draw = () => {
-    const g = anchGroups(A);
+    const { rep, others } = memoRel(L), all = (rep ? [rep] : []).concat(others);
     let pick = '';
-    if (found) pick = `<div class="vhd"><button data-vb="back">‹</button><b>본문 속 구절 ${found.length}곳</b></div>${found.length ? `<div class="vfound">${found.map((r, i) => { const ok = vResolve(r).out.length, on = ok && has(r.code, r.ch, r.a); return `<label class="${ok ? '' : 'no'}"><input type="checkbox" data-fi="${i}" ${on ? 'checked disabled' : ok ? 'checked' : 'disabled'}><span>${esc(vLab(r))}</span>${on ? '<em>연결됨</em>' : ok ? '' : '<em>본문에 없는 구절</em>'}</label>`; }).join('')}</div><div class="vact"><button class="btn dark" id="vlfa">고른 구절 연결</button></div>` : '<div class="vnone">글 속에서 “창 7:19” 같은 구절 표기를 찾지 못했습니다.</div>'}`;
-    else if (mode === 'books') pick = `<div class="vhd"><b>책 고르기</b></div><div class="vgrid bk">${inBooks.map(b => `<button data-bk="${b.code}">${esc(b.abbr)}</button>`).join('')}</div>`;
-    else if (mode === 'ch') { const b = KBOOKS.find(x => x.code === pk.code); pick = `<div class="vhd"><button data-vb="books">‹</button><b>${esc(b.name)} · 장 고르기</b></div><div class="vgrid">${chapters(pk.code).map(c => `<button data-ch="${c}">${c}</button>`).join('')}</div>`; }
-    else { const b = KBOOKS.find(x => x.code === pk.code); pick = `<div class="vhd"><button data-vb="ch">‹</button><b>${esc(b.name)} ${pk.ch}장 · 절 고르기</b></div><div class="vgrid">${verses(pk.code, pk.ch).map(v => `<button data-vv="${v}" class="${has(pk.code, pk.ch, v) ? 'on' : ''}">${v}</button>`).join('')}</div><div class="vtip">누르면 연결되고, 한 번 더 누르면 풀립니다.</div>`; }
-    sh.innerHTML = `<div class="what cent">구절 연결 (처음 것이 대표 구절)</div>
-      <div class="vlinked">${g.length ? g.map((x, i) => `<span class="vchip ${i ? '' : 'rep'}"><button data-rep="${i}">${i ? '' : `<b>대표</b> `}${esc(vLab(x))} <small>${esc(locLabel(x.day))}${x.x != null ? ' · 더 깊고 넓게' : ''}</small></button><button class="vx" data-del="${i}" aria-label="빼기">${icon('x')}</button></span>`).join('') : '<span class="vnone">연결한 구절이 없습니다</span>'}</div>
-      ${g.length > 1 ? '<div class="vtip">칩을 누르면 대표 구절이 됩니다.</div>' : ''}
+    if (found) pick = `<div class="vhd"><button data-vb="back">‹</button><b>${opts.found ? '붙여 넣은 글의 구절 후보' : '본문 속 구절'} ${found.length}곳</b></div>${found.length ? `<div class="vfound">${found.map((r, i) => { const ok = vResolve(r).out.length, on = ok ? has(r.code, r.ch, r.a) : hasExt(r); return `<label><input type="checkbox" data-fi="${i}" ${on ? 'checked disabled' : 'checked'}><span>${esc(vLab(r))}</span>${on ? '<em>연결됨</em>' : ok ? '' : '<em>외부 참조</em>'}</label>`; }).join('')}</div><div class="vact"><button class="btn dark" id="vlfa">고른 구절 연결</button></div>` : '<div class="vnone">글 속에서 “창 7:19” 같은 구절 표기를 찾지 못했습니다.</div>'}`;
+    else if (mode === 'books') pick = `<div class="vhd"><b>책 선택</b><span class="vhint">앱에 수록된 책만 보입니다</span></div><div class="vgrid bk">${inBooks.map(b => `<button data-bk="${b.code}">${esc(b.abbr)}</button>`).join('')}</div>`;
+    else if (mode === 'ch') { const b = KBOOKS.find(x => x.code === pk.code); pick = `<div class="vhd"><button data-vb="books">‹</button><b>${esc(b.name)} · 장 선택</b></div><div class="vgrid">${chapters(pk.code).map(c => `<button data-ch="${c}">${c}</button>`).join('')}</div>`; }
+    else { const b = KBOOKS.find(x => x.code === pk.code); pick = `<div class="vhd"><button data-vb="ch">‹</button><b>${esc(b.name)} ${pk.ch}장 · 절 선택</b></div><div class="vgrid">${verses(pk.code, pk.ch).map(v => `<button data-vv="${v}" class="${has(pk.code, pk.ch, v) ? 'on' : ''}">${v}</button>`).join('')}</div><div class="vtip">누르면 연결되고, 한 번 더 누르면 풀립니다.</div>`; }
+    const sum = others.slice(0, 2).map(i => relLabel(i)).join(', ') + (others.length > 2 ? ` 외 ${others.length - 2}` : '');
+    sh.innerHTML = `<div class="what cent">구절 연결</div>
+      <div class="vsec"><span class="vst">${icon('flag')}대표 구절</span><div class="vlinked">${rep ? chip(rep, 0, true) : '<span class="vnone">처음 연결한 구절이 대표 구절이 됩니다</span>'}</div></div>
+      <div class="vsec vrel ${relOpen ? 'open' : ''}"><button class="vst vrelhd" id="vrelhd">${icon('link')}관련 구절 ${others.length}${relOpen || !others.length ? '' : `<span class="vsum">${esc(sum)}</span>`}${others.length ? icon(relOpen ? 'chu' : 'chd', 'i rch') : ''}</button>${relOpen && others.length ? `<div class="vlinked">${others.map((i, k) => chip(i, k + 1, false)).join('')}</div><div class="vtip">구절을 누르면 대표 구절이 되고, ✕로 뺍니다.</div>` : ''}</div>
       <div class="vin"><input class="field" id="vlq" placeholder="예: 창 7:19 · 요 3:16~18" enterkeyhint="done" autocomplete="off"><button class="btn dark" id="vladd">연결</button></div>
       <div class="vmsg" id="vlmsg">${esc(msg)}</div>
       <div class="vpick">${pick}</div>
       <div class="vact">${found ? '' : '<button class="btn" id="vlfind">본문 속 구절 찾기</button>'}<button class="btn dark" id="vlok">확인</button></div>`;
     showSheet(); msg = '';
-    $$('[data-del]', sh).forEach(b => b.onclick = () => { const x = g[+b.dataset.del]; A = A.filter((a, i) => !x.idx.includes(i)); draw(); });
-    $$('[data-rep]', sh).forEach(b => b.onclick = () => { const x = g[+b.dataset.rep]; if (!+b.dataset.rep) return; A = x.idx.map(i => A[i]).concat(A.filter((a, i) => !x.idx.includes(i))); draw(); });
+    $('#vrelhd', sh).onclick = () => { if (others.length) { relOpen = !relOpen; draw(); } };
+    $$('[data-del]', sh).forEach(b => b.onclick = () => { linkDel(L, all[+b.dataset.del]); draw(); });
+    $$('[data-rp]', sh).forEach(b => b.onclick = () => { const k = +b.dataset.rp; if (!k) return; const i = all[k]; linkRep(L, i); msg = `대표 구절 · ${relLabel(i)}`; draw(); });
     const q = $('#vlq', sh), go1 = () => { const r = vParse(q.value); if (!q.value.trim()) return; if (!r) { msg = '“창 7:19”처럼 책 이름, 장:절 순서로 적어 주세요'; } else if (r.err) { msg = `“${r.name}”은(는) 성경 책 이름으로 찾지 못했습니다`; } else add(r); draw(); };
     $('#vladd', sh).onclick = go1; q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go1(); } };
     $$('[data-bk]', sh).forEach(b => b.onclick = () => { pk = { code: b.dataset.bk }; mode = 'ch'; draw(); });
     $$('[data-ch]', sh).forEach(b => b.onclick = () => { pk.ch = +b.dataset.ch; mode = 'v'; draw(); });
-    $$('[data-vv]', sh).forEach(b => b.onclick = () => { const v = +b.dataset.vv, b0 = KBOOKS.find(x => x.code === pk.code); if (has(pk.code, pk.ch, v)) { A = A.filter(a => { const r = parseRef(a.ref); return !(r && r.code === pk.code && r.ch === pk.ch && a.v === v); }); msg = `${b0.abbr} ${pk.ch}:${v} 연결 해제`; } else add({ code: pk.code, abbr: b0.abbr, ch: pk.ch, a: v, b: v }); draw(); });
+    $$('[data-vv]', sh).forEach(b => b.onclick = () => { const v = +b.dataset.vv, b0 = KBOOKS.find(x => x.code === pk.code); if (has(pk.code, pk.ch, v)) { L.anchors = L.anchors.filter(a => { const r = parseRef(a.ref); return !(r && r.code === pk.code && r.ch === pk.ch && a.v === v); }); linkFix(L); msg = `${b0.abbr} ${pk.ch}:${v} 연결 해제`; } else add({ code: pk.code, abbr: b0.abbr, ch: pk.ch, a: v, b: v }); draw(); });
     $$('[data-vb]', sh).forEach(b => b.onclick = () => { if (found) found = null; else mode = b.dataset.vb; draw(); });
     const vf = $('#vlfind', sh); if (vf) vf.onclick = () => { found = vFindRefs(text()); draw(); };
-    const fa = $('#vlfa', sh); if (fa) fa.onclick = () => { $$('[data-fi]:checked:not(:disabled)', sh).forEach(c => add(found[+c.dataset.fi])); const n = $$('[data-fi]:checked:not(:disabled)', sh).length; found = null; msg = n ? `${n}곳 연결` : ''; draw(); };
-    sh._apply = () => done(A);
-    $('#vlok', sh).onclick = () => { sh._apply = null; hideSheet(); done(A); };
+    const fa = $('#vlfa', sh); if (fa) fa.onclick = () => { const cs = $$('[data-fi]:checked:not(:disabled)', sh); cs.forEach(c => add(found[+c.dataset.fi])); found = null; msg = cs.length ? `${cs.length}곳 연결` : ''; draw(); };
+    sh._apply = () => done(L);
+    $('#vlok', sh).onclick = () => { sh._apply = null; hideSheet(); done(L); };
   };
   draw();
 }
@@ -1558,11 +1721,11 @@ async function vEdit(id, at) {
   await loadAll();
   const isNew = id === 'new' || !id;
   const bi = !isNew && !UM.find(x => x.id === id) && D.memos.find(x => x.id === id);
-  const m = isNew ? { id: 'u' + Date.now().toString(36), title: '', html: '', cats: [], anchors: [], style: '', created: new Date().toISOString(), updated: new Date().toISOString() } : bi ? { id, title: bi.title, html: htmlOf(bi), cats: (bi.cats || []).slice(), anchors: (bi.anchors || []).slice(), _bi: bi } : UM.find(x => x.id === id);
+  const m = isNew ? { id: 'u' + Date.now().toString(36), title: '', html: '', cats: [], anchors: [], style: '', created: new Date().toISOString(), updated: new Date().toISOString() } : bi ? { id, title: bi.title, html: htmlOf(bi), cats: (bi.cats || []).slice(), anchors: (bi.anchors || []).slice(), ref: bi.ref || '', ext: (bi.ext || []).slice(), repExt: !!bi.repExt, repX: !!bi.repX, _bi: bi } : UM.find(x => x.id === id);
   if (!m) return go('#/memos', true);
-  let cats = (m.cats || []).slice(), anchors = (m.anchors || []).slice();
+  let cats = (m.cats || []).slice(), anchors = (m.anchors || []).slice(), ref = m.ref || '', ext = (m.ext || []).slice(), repExt = !!m.repExt, repX = !!m.repX;
   const q = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
-  if (isNew && at) { const [pid, v] = at.split(':'), day = pid.split('-p')[0], d = D.days[day], p = d.pp[+pid.split('-p')[1] - 1]; anchors = [{ day, v: +v, ref: `${p.abbr} ${p.ch}:${v}` }]; const xi = +pid.split('-p')[1] - d.p.length - 1; if (xi >= 0) anchors[0].x = xi; }
+  if (isNew && at) { const [pid, v] = at.split(':'), day = pid.split('-p')[0], d = D.days[day], p = d.pp[+pid.split('-p')[1] - 1]; anchors = [{ day, v: +v, ref: `${p.abbr} ${p.ch}:${v}` }]; ref = anchors[0].ref; const xi = +pid.split('-p')[1] - d.p.length - 1; if (xi >= 0) { anchors[0].x = xi; if (d.x[xi] && d.x[xi].u) anchors[0].ux = d.x[xi].u; } }
   const quote = isNew && anchors[0] ? (() => { const a = anchors[0], pid = at ? at.split(':')[0] : `${a.day}-p${findPidIdx(a.day, a.v)}`; const t = q || vtext(pid, a.v); return `<blockquote class="vquote">${esc(q ? `“${t}”` : t)}<br><small>${esc(a.ref)} (개역개정)</small></blockquote><p><br></p>`; })() : '';
   document.documentElement.classList.add('edlock');
   const wb0 = !(ST.mwb && ST.mwb[m.id] === false); // 한글 단어 잘림 허용 (메모마다)
@@ -1570,7 +1733,7 @@ async function vEdit(id, at) {
     <div class="body memo edit">
       <div class="efix" id="efix"><div class="row ettl"><input class="field ttl" id="et" placeholder="제목" value="${esc(m.title)}"><button class="pvb" id="pvb" aria-label="미리보기">${icon('eye')}</button></div>
       <div class="ecrow"><div class="catline" id="ec"></div><button class="ekbd" id="ekbd"></button></div>
-      <div class="catline" id="ev" hidden></div><!-- 구절 연결: 3단계(개선 8·9)에서 대표/관련 구분·외부 참조와 함께 다시 보이기 -->
+      <div class="catline" id="ev"></div>
       <div class="pvbar" id="pvbar" hidden><span class="lab">접을 부분을 드래그해 고르세요</span><button data-pf="on" disabled>${icon('chd')}접기</button><button data-pf="off" disabled>${icon('x')}접기 해제</button></div></div>
       <div class="mbody ed${wb0 ? '' : ' wkeep'}" id="eb" contenteditable="true" data-ph="여기에 쓰거나, AI의 답을 복사해 붙여 넣으세요.">${isNew ? quote : m.html}</div>
       <div class="etb epn" id="epn" hidden>${ED_PANEL.map(([lab, arr]) => `<div class="epr"><span class="epl">${lab}</span><div class="epg">${ETB(arr)}</div></div>`).join('')}</div>
@@ -1579,8 +1742,17 @@ async function vEdit(id, at) {
     </div></div>`;
   const drawCats = () => { $('#ec').innerHTML = `<button class="ecat" id="ecp"><span class="ecl">분류</span><span class="ecv">${cats.length ? cats.map(c => `<span class="tag cat">${esc(c)}</span>`).join('') : '<span class="tag cat un">미분류</span>'}</span><span class="ecg">선택 ›</span></button>`; $('#ecp').onclick = () => catPicker({ id: m.id, cats, builtin: false, _tmp: true }, null); };
   drawCats();
-  const drawVs = () => { const g = anchGroups(anchors); $('#ev').innerHTML = `<button class="ecat" id="evp"><span class="ecl">구절</span><span class="ecv">${g.length ? g.map((x, i) => `<span class="tag cat vt">${i ? '' : icon('flag')}${esc(vLab(x))}</span>`).join('') : '<span class="tag cat un">연결 없음</span>'}</span><span class="ecg">연결 ›</span></button>`; $('#evp').onclick = () => versePicker(anchors, () => $('#eb').innerText, A => { anchors = A; drawVs(); }); };
+  const LS = () => ({ anchors, ref, ext, repExt, repX });
+  const setL = L => { anchors = L.anchors; ref = L.ref; ext = L.ext; repExt = L.repExt; repX = !!L.repX; drawVs(); };
+  const drawVs = () => { const { rep, others } = memoRel(LS()); $('#ev').innerHTML = `<button class="ecat" id="evp"><span class="ecl">구절</span><span class="ecv">${rep ? `<span class="tag cat vt ${rep.ext ? 'ext' : ''}">${icon('flag')}${esc(relLabel(rep))}</span>` : '<span class="tag cat un">연결 없음</span>'}${others.length ? `<span class="tag cat vt rel">${icon('link')}관련 ${others.length}</span>` : ''}</span><span class="ecg">연결 ›</span></button>`; $('#evp').onclick = () => versePicker(LS(), () => $('#eb').innerText, setL); };
+  { const L = linkFix(LS()); anchors = L.anchors; ref = L.ref; ext = L.ext; repExt = L.repExt; repX = !!L.repX; }
   drawVs();
+  ED_REFS = refs => { // AI 답 붙여넣기: 구절을 후보로만 뽑고, 확인한 것만 연결
+    const L = LS(), fresh = refs.filter(r => { const o = vResolve(r).out; return o.length ? !o.every(a => L.anchors.some(b => b.ref === a.ref && b.v === a.v)) : !L.ext.some(e => e.code === r.code && e.ch === r.ch && r.a >= e.a && r.b <= e.b); });
+    if (!fresh.length) return;
+    toast(`붙여 넣은 글에서 구절 후보 ${fresh.length}곳을 찾았습니다 · 확인 ›`, 7000); const t = $('#toast'); t.classList.add('go');
+    t.onclick = () => { t.hidden = true; versePicker(LS(), () => $('#eb').innerText, setL, { found: fresh }); };
+  };
   // 분류 고르기: 임시 객체로 받고 화면만 갱신
   const origSaveUM = saveUM;
   catPickerTemp = sel => { cats = sel; drawCats(); };
@@ -1665,7 +1837,7 @@ async function vEdit(id, at) {
     getSelection().removeAllRanges(); pvFolds(eb); pvState();
   };
   eb.addEventListener('paste', e => { e.preventDefault(); handlePaste(e.clipboardData, eb); });
-  const snap0 = () => $('#et').value + '\u0001' + eb.innerHTML + '\u0001' + cats.join(',') + '\u0001' + JSON.stringify(anchors) + eb.classList.contains('wkeep'), first = snap0(), here = location.hash;
+  const snap0 = () => $('#et').value + '\u0001' + eb.innerHTML + '\u0001' + cats.join(',') + '\u0001' + JSON.stringify([anchors, ref, ext, repExt, repX]) + eb.classList.contains('wkeep'), first = snap0(), here = location.hash;
   LEAVE_GUARD = () => { // 저장 안 한 채 뒤로 가면 묻기
     if (!$('#eb') || snap0() === first) return false;
     history.pushState({ top: 1 }, '', here);
@@ -1681,9 +1853,9 @@ async function vEdit(id, at) {
     const html = dropEmptyFolds(cleanHTML(eb.innerHTML)).trim();
     const title = smartQ($('#et').value.trim()) || (eb.innerText.trim().split('\n').find(x => x.trim() && !x.includes('(개역개정)')) || '').slice(0, 40);
     if (!html && !title) { toast('빈 메모는 저장하지 않습니다'); return; }
-    Object.assign(m, { title, html, cats, anchors, ref: anchors[0] ? anchors[0].ref : '', updated: new Date().toISOString() }); m._k = null;
+    Object.assign(m, { title, html, cats, anchors, ref, ext, repExt, repX, updated: new Date().toISOString() }); m._k = null; ED_REFS = null;
     ST.mwb = ST.mwb || {}; if (eb.classList.contains('wkeep')) ST.mwb[m.id] = false; else delete ST.mwb[m.id]; save(); // 한글 단어 잘림 허용: 메모마다
-    if (m._bi) { ST.mo = ST.mo || {}; ST.mo[m.id] = { title, html, cats, updated: m.updated }; if (JSON.stringify(anchors) !== JSON.stringify(m._bi.anchors || [])) Object.assign(ST.mo[m.id], { anchors, ref: anchors[0] ? anchors[0].ref : '' }); else if (ST.mo[m.id].anchors) delete ST.mo[m.id].anchors; save(); LEAVE_GUARD = null; allMemos(); indexMemos(); go(`#/memo/${m.id}`, true); return; } // 내장 메모: 휴대폰 안에 따로 저장
+    if (m._bi) { ST.mo = ST.mo || {}; ST.mo[m.id] = { title, html, cats, updated: m.updated }; const a0 = m._bi._a0 || m._bi; if (JSON.stringify([anchors, ref, ext, repExt, repX]) !== JSON.stringify([a0.anchors || [], a0.ref || '', a0.ext || [], !!a0.repExt, !!a0.repX])) Object.assign(ST.mo[m.id], { anchors, ref, ext, repExt, repX }); else if (ST.mo[m.id].anchors) delete ST.mo[m.id].anchors; save(); LEAVE_GUARD = null; allMemos(); indexMemos(); go(`#/memo/${m.id}`, true); return; } // 내장 메모: 휴대폰 안에 따로 저장
     if (isNew) UM.push(m);
     await origSaveUM(); LEAVE_GUARD = null;
     if (isNew && at) { RETURN_AT = { day: at.split(':')[0].split('-p')[0], at }; history.back(); return; } // 읽다가 쓴 메모: 읽던 구절로
@@ -1740,7 +1912,7 @@ const FCOLORS = [['', '기본', 'var(--ink)'], ['#b03a2e', '빨강', '#b03a2e'],
 const FC_RGB = new Set(['rgb(176, 58, 46)', 'rgb(42, 93, 159)', 'rgb(46, 125, 79)', 'rgb(122, 127, 135)']);
 // 제목·본문 단계: 제목 1·2·3 = h2·h3·h4, 본문 1 = p, 본문 2 = p.b2(각주용 작은 글)
 const LEVELS = [['h2', '제목 1'], ['h3', '제목 2'], ['h4', '제목 3'], ['p', '본문 1'], ['b2', '본문 2 (각주)']];
-let ED_KEEP = null, ED_STATE = null, EDPOP_OWNER = null;
+let ED_KEEP = null, ED_STATE = null, EDPOP_OWNER = null, ED_REFS = null;
 document.addEventListener('selectionchange', () => { if (ED_STATE && $('#eb')) ED_STATE(); });
 (window.visualViewport || window).addEventListener('resize', () => { if (ED_KEEP && $('#eb')) setTimeout(ED_KEEP, 60); }); // 키보드가 뜨면 커서가 보이게
 function keepCaret(eb) {
@@ -1969,6 +2141,7 @@ function handlePaste(cd, eb) {
       const r = document.createRange(); r.selectNodeContents(eb); r.collapse(false); sel.removeAllRanges(); sel.addRange(r);
     }
     document.execCommand('insertHTML', false, h);
+    if (ED_REFS) { const d = document.createElement('div'); d.innerHTML = h; setTimeout(() => ED_REFS && ED_REFS(vFindRefs(d.innerText || d.textContent || '')), 120); }
   };
   const parts = splitAnswer(html);
   if (!parts) return ins(html);
@@ -2010,9 +2183,10 @@ function foldAllBar() { // 접기가 여럿이면 본문 위 오른쪽에 「모
   bar.innerHTML = `<button aria-label="${anyClosed ? '모두 펼치기' : '모두 접기'}">${icon(anyClosed ? 'chd' : 'chu')}</button>`;
 }
 /* 메모 쪽 넘기기: 화면 한 쪽씩 (양 끝 톡·밀기), 가운데 톡은 메뉴 */
-let MPG = null;
+let MPG = null, MEMO_CUR = null;
+let memoScT; addEventListener('scroll', () => { clearTimeout(memoScT); memoScT = setTimeout(() => { if (/^#\/memo\//.test(location.hash) && ST.recentM && ST.recentM.id === MEMO_CUR && (ST.set.mmode || 'scroll') !== 'page') { ST.recentM.y = Math.round(scrollY); save(); } }, 400); }, { passive: true });
 function memoPagerOff() { if (!MPG) return; MPG.off(); MPG = null; }
-function memoPager() { // 쪽 넘기기: 잘리는 줄은 다음 쪽 첫 줄로, 위 여백, 쪽수는 아래 빈 띠
+function memoPager(startPg = 0) { // 쪽 넘기기: 잘리는 줄은 다음 쪽 첫 줄로, 위 여백, 쪽수는 아래 빈 띠
   memoPagerOff();
   const body = $('#app .body.memo'), on = (ST.set.mmode || 'scroll') === 'page' && !!body;
   document.documentElement.classList.toggle('mpage', on); if (!on) return;
@@ -2047,8 +2221,8 @@ function memoPager() { // 쪽 넘기기: 잘리는 줄은 다음 쪽 첫 줄로,
     Object.assign(mask.style, { top: v.t + 'px', height: (page ? GAP : 0) + 'px' });
     const g = $('.mpg', band); g.textContent = `${page + 1} / ${P.length}`; g.hidden = P.length < 2;
   };
-  const go = (k, dir) => { k = Math.max(0, Math.min(P.length - 1, k)); if (k === page) return; page = k; body.classList.remove('sl-next', 'sl-prev'); void body.offsetWidth; body.classList.add(dir > 0 ? 'sl-next' : 'sl-prev'); place(); };
-  window.scrollTo(0, 0); build(); place();
+  const go = (k, dir) => { k = Math.max(0, Math.min(P.length - 1, k)); if (k === page) return; page = k; if (ST.recentM && ST.recentM.id === MEMO_CUR) { ST.recentM.pg = page; save(); } body.classList.remove('sl-next', 'sl-prev'); void body.offsetWidth; body.classList.add(dir > 0 ? 'sl-next' : 'sl-prev'); place(); };
+  window.scrollTo(0, 0); build(); page = Math.max(0, Math.min(P.length - 1, startPg || 0)); place();
   let sx = null, sy = 0, st = 0;
   const down = e => { if (e.button > 0) return; sx = e.clientX; sy = e.clientY; st = Date.now(); };
   const up = e => {
@@ -2057,7 +2231,7 @@ function memoPager() { // 쪽 넘기기: 잘리는 줄은 다음 쪽 첫 줄로,
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) return go(page + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
     if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx) * 1.3) return go(page + (dy < 0 ? 1 : -1), dy < 0 ? 1 : -1);
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 350) {
-      if (e.target.closest('a,input,.seg,.tag,.fall,.relbox button,#rmore,.mhbox [data-go]')) return;
+      if (e.target.closest('a,input,.seg,.tag,.fall,.relbox button,#rmore,.mhbox button,[data-ext]')) return;
       const x = e.clientX / innerWidth; if (x < .2) { eat = Date.now(); go(page - 1, -1); } else if (x > .8) { eat = Date.now(); go(page + 1, 1); }
     }
   };
@@ -2137,7 +2311,7 @@ function blocksIn(mb, r) { const a = blockOf(mb, r.startContainer), b = blockOf(
 function memoMenuHTML() {
   const B = (k, inner, lab, on) => `<button data-mo="${k}" class="${on ? 'on' : ''}" aria-label="${lab}">${inner}</button>`;
   const can = MM && MM.undo.length, canR = MM && MM.redo.length;
-  return `<div class="mr r5">${B('hl', icon('hl') + '<i class="hlbar"></i>', '하이라이트')}${B('b', '<b class="bg">B</b>', '굵게', document.queryCommandState && false)}${B('u', '<u class="bg">U</u>', '밑줄')}${B('fold', '<span class="fg">⌄</span><small>접기</small>', '접기')}${B('copy', icon('copy'), '복사')}</div>
+  return `<div class="mr r5">${B('hl', icon('hl') + '<i class="hlbar"></i>', '하이라이트')}${B('b', '<b class="bg">B</b>', '진하게', document.queryCommandState && false)}${B('u', '<u class="bg">U</u>', '밑줄')}${B('fold', '<span class="fg">⌄</span><small>접기</small>', '접기')}${B('copy', icon('copy'), '복사')}</div>
     <div class="mr r8">${B('h2', '<span class="hg big"></span>', '대제목')}${B('h3', '<span class="hg"></span>', '소제목')}${B('align', icon('alignc'), '정렬')}${B('font', '<span class="aa">T</span>', '글꼴')}${B('indent', icon('indent'), '들여쓰기')}${B('clear', icon('er'), '서식 삭제')}${B('undo', icon('undo'), '실행 취소').replace('<button', `<button ${can ? '' : 'disabled'}`)}${B('redo', icon('redo'), '재실행').replace('<button', `<button ${canR ? '' : 'disabled'}`)}</div>
     <div class="mpanel" id="mpanel" hidden></div>`;
 }
@@ -2263,7 +2437,7 @@ async function vFind(q0) {
     const m = q.match(re);
     if (m) {
       const full = D.books[m[1]] ? m[1] : Object.keys(D.books).find(k => D.books[k] === m[1]), ch = +m[2], v = m[3] ? +m[3] : null, rows = [];
-      for (const id in D.days) { const d = D.days[id]; d.p.forEach((p, j) => { if (p.book === full && p.ch === ch && (v == null || (v >= p.vs && v <= p.ve))) rows.push(`<button class="it" data-go="#/read/${id}?at=${id}-p${j + 1}:${v || p.vs}"><span class="t">${esc(p.ref)}</span><span class="m">${locLabel(id)}</span></button>`); }); }
+      for (const id in D.days) { const d = D.days[id]; d.p.forEach((p, j) => { if (p.book === full && p.ch === ch && (v == null || (v >= p.vs && v <= p.ve))) rows.push(`<button class="it" data-go="#/read/${id}?at=${id}-p${j + 1}:${v || p.vs}&o=1"><span class="t">${esc(p.ref)}</span><span class="m">${locLabel(id)}</span></button>`); }); }
       out.innerHTML = `<div class="fsec">본문 · ${rows.length}곳</div><div class="card list">${rows.join('') || '<div class="empty">이 책에 실린 날이 없습니다.</div>'}</div>`;
       return;
     }
@@ -2271,7 +2445,7 @@ async function vFind(q0) {
     let h = '';
     if (findScope !== 'memo') {
       let n = 0; const rows = [];
-      for (const id in D.days) { const d = D.days[id]; for (let j = 0; j < d.pp.length; j++) { const pid = `${id}-p${j + 1}`, p = d.pp[j]; for (const [v, tx] of D.text[d.vol][pid] || []) { if (tx.includes(q)) { n++; if (rows.length < 300) rows.push(`<button class="it" data-go="#/read/${id}?at=${pid}:${v}${j >= d.p.length ? `&x=${j - d.p.length}` : ''}"><span class="t">${p.abbr} ${p.ch}:${v} · ${locLabel(id)}</span><span class="q">${hit(tx, q)}</span></button>`); } } } }
+      for (const id in D.days) { const d = D.days[id]; for (let j = 0; j < d.pp.length; j++) { const pid = `${id}-p${j + 1}`, p = d.pp[j]; for (const [v, tx] of D.text[d.vol][pid] || []) { if (tx.includes(q)) { n++; if (rows.length < 300) rows.push(`<button class="it" data-go="#/read/${id}?at=${pid}:${v}${j >= d.p.length ? `&x=${j - d.p.length}` : ''}&o=1"><span class="t">${p.abbr} ${p.ch}:${v} · ${locLabel(id)}</span><span class="q">${hit(tx, q)}</span></button>`); } } } }
       h += `<div class="fsec">본문 · ${n}곳${n > 300 ? ' (앞의 300곳)' : ''}</div><div class="card list">${rows.join('') || '<div class="empty">찾는 말이 든 구절이 없습니다.</div>'}</div>`;
     }
     if (findScope !== 'text') {
@@ -2395,6 +2569,7 @@ function vSet() {
       if (!confirm(`${fmtDate(Date.parse(j.exported))}에 만든 백업으로 지금 기록을 바꿀까요?`)) return;
       const key = ST.set.esvKey; normalize(j.state); ST.set.esvKey = ST.set.esvKey || key; save();
       if (Array.isArray(j.memos)) { UM = j.memos; await saveUM(); }
+      mergeUX(); fixUX(); allMemos(); indexMemos();
       applyView(); toast('백업을 불러왔습니다'); go('#/', true);
     } catch (err) { toast('이 앱의 백업 파일이 아닙니다'); }
   };
@@ -2425,7 +2600,7 @@ function vTour() {
   const ai = ST.set.ai !== 'none';
   const cards = [
     ['읽기', FIG.read, ['화면 양옆 끝을 누르면 쪽을 넘깁니다.', '가운데를 톡 누르면 읽는 방식과 글자 크기 메뉴가 나옵니다.', '끝까지 넘기면 다음 날로 갑니다.']],
-    ['표시 · 메모', FIG.mark(), ['구절을 길게 누른 채 끌어서 고르고, 손을 떼면 아래에 메뉴가 뜹니다.', '형광펜·밑줄로 표시하고, 메모 아이콘으로 메모를 씁니다.', '쓴 메모는 아래 메뉴 “메모”에 모입니다.']],
+    ['표시 · 메모', FIG.mark(), ['구절을 길게 누른 채 끌어서 고르고, 손을 떼면 아래에 메뉴가 뜹니다.', '하이라이트·밑줄로 표시하고, 메모 아이콘으로 메모를 씁니다.', '쓴 메모는 아래 메뉴 “메모”에 모입니다.']],
   ];
   if (ai) cards.push(['AI 활용', FIG.ai(), ['구절을 고른 뒤 AI와 간단 Q&A, AI로 번역 비교를 누릅니다.', '구절 표시 옆 나침반은 AI로 배경·문맥 살피기입니다.'], 'AI의 답은 참고 자료입니다. 최종 판단은 스스로 내리며 묵상하세요.']);
   let i = 0;
@@ -2456,18 +2631,18 @@ function vHelp() {
    <div class="body help">
     <button class="btn" data-go="#/tour">처음 안내 다시 보기 ›</button>
     ${tier('① 읽기')}
-    ${sec('첫 화면', '앱을 열면 [오늘의 말씀]이 켜져 있습니다. [일자별]과 [주제별]을 누르면 각각 최근 읽은 곳의 말씀이 뜨고, 켜진 단추 안의 “☰ 목차”로 그 목차를 엽니다. 카드 아래 “펼쳐 읽기 ›”를 누르면 책 속에서 이어 읽습니다. 아래 메뉴는 늘 보이고, 그 위 가운데 화살표를 누르거나 위로 밀면 권별 진도가 올라옵니다. 찾기는 오른쪽 위 돋보기입니다.', '<div class="hrow"><span class="pastef">일자별</span><span class="pastef">주제별</span></div><div class="hrow"><span class="pastef on" style="flex:1;text-align:center">오늘의 말씀</span></div>')}
+    ${sec('첫 화면', '앱을 열면 [오늘의 말씀]이 켜져 있습니다. [일자별]과 [주제별]을 누르면 각각 최근 읽은 곳의 말씀이 뜨고(메모 · 찾기 · 되새김에서 연 구절도 쪽을 넘기거나 5초 이상 읽으면 두 곳 모두에 기록됩니다), 켜진 단추 안의 “☰ 목차”로 그 목차를 엽니다. 카드 아래 “펼쳐 읽기 ›”를 누르면 책 속에서 이어 읽습니다. 아래 메뉴는 늘 보이고, 그 위 가운데 화살표를 누르거나 위로 밀면 권별 진도가 올라옵니다. 찾기는 오른쪽 위 돋보기입니다.', '<div class="hrow"><span class="pastef">일자별</span><span class="pastef">주제별</span></div><div class="hrow"><span class="pastef on" style="flex:1;text-align:center">오늘의 말씀</span></div>')}
     ${sec('쪽 넘기기 · 다음 날', '화면 오른쪽 끝을 누르거나 왼쪽으로 밀면 다음 쪽, 왼쪽 끝을 누르거나 오른쪽으로 밀면 앞쪽입니다. 마지막 쪽에서 한 번 더 넘기면 다음 날로 갑니다. 주제별로 읽을 때는 같은 단원의 다음 말씀으로 가고, 날짜는 말씀 끝 오른쪽 아래에 작게 보입니다. 그날 끝에 “읽기 완료” 단추가 있습니다.', FIG.read)}
     ${sec('읽기 메뉴 (화면 가운데)', `책 속에서 화면 가운데를 짧게 톡 누르면 메뉴가 뜹니다. 읽는 방식 · 글자 크기 · 글꼴 · 간격 · 배경색 아이콘 가운데 하나를 누르면 그 설정만 펼쳐집니다. 목차는 그날 본문 끝(읽기 완료 아래)에 있습니다. 날짜·메뉴 같은 화면 글씨는 아래 메뉴의 ${gg}로 바꿉니다.`, '<div class="hrow"><span class="pastef">읽는 방식</span><span class="pastef on">가가</span><span class="pastef">글꼴</span><span class="pastef">간격</span><span class="pastef">배경색</span></div><div class="hrow"><span class="pastef">가 −</span><b>20</b><span class="pastef">가 +</span></div>')}
     ${sec('뒤로 가기 · 아래 메뉴', `왼쪽 위 ${ic('back')}와 휴대폰 뒤로 가기는 바로 앞 화면으로 돌아갑니다. 첫 화면에서는 두 번 눌러야 앱이 닫힙니다. 아래 메뉴는 어느 화면에서나 홈 · 메모 · 되새김 · 글자(가가) · 사용법 및 설정, 다섯 칸이 같은 자리에 있습니다. 메모와 되새김 화면에서는 자기 자리가 정렬로 바뀌고, 지금 있는 화면의 아이콘은 진하게 보입니다. 찾기는 오른쪽 위 돋보기입니다. 책 속에서는 맨 위 [제n권 일자별 읽기]나 [제n권 주제별 읽기]를 누르면 그 홈으로, 집 아이콘을 누르면 홈으로 갑니다.`)}
     ${tier('② 표시 · 메모')}
-    ${sec('구절 고르기 · 표시', `구절을 길게 누르면 그 낱말이 골라지고, 손을 떼지 않고 그대로 끌면 원하는 데까지 넓어집니다. 손을 떼면 아래에 메뉴가 뜹니다. 휴대폰의 복사·검색 메뉴는 뜨지 않습니다. 한 절 전체는 메뉴 오른쪽 위 [구절 전체]로 고릅니다. 다시 고르려면 다시 길게 누르면 됩니다. 윗줄은 ${ic('hl')} 형광펜, <b>U</b> 밑줄, <b>B</b> 진하게, ${ic('er')} 삭제, 아랫줄은 ${ic('memo')} 메모, ${ic('copy')} 복사, ${ic('share')} 공유입니다. 서식은 눌러도 메뉴가 닫히지 않아 연달아 고를 수 있습니다. 일자별에서 하든 주제별에서 하든 같은 자리에 남습니다.`, FIG.mark())}
-    ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 위에 제목과 분류 줄, 아래(키보드 바로 위)에 도구 한 줄이 있습니다. 도구 줄은 실행 취소 · 하이라이트 · 진하게 · 밑줄 · ⋯ 이고, 지금 적용된 서식은 진하게 표시됩니다. ⋯를 누르면 패널이 열립니다. 글자 줄은 글꼴 · 글자색 · 서식 제거, 문단 줄은 단계 · 정렬 · 문단 모양 · 간격 · 잘림 허용, 넣기 줄은 목록 · 인용 · 구분선 · 그림, 편집 줄은 잘라내기 · 복사 · 붙여넣기 · 모두 선택 · 다시 실행입니다. 작은 창은 누른 아이콘 가까이 뜨고, 지금 값에는 ✓가 붙습니다. 단계는 제목 1 · 제목 2 · 제목 3 · 본문 1 · 본문 2(각주용 작은 글)이고 문단 단위로 바뀝니다. 문단 모양에서는 첫 줄과 문단 전체를 따로, ◀ ▶를 누를 때마다 한 글자 폭씩 움직입니다(문단 전체는 화면 폭의 절반까지). 간격은 메모 읽기의 줄 간격 · 여백과 같은 값이라 함께 바뀝니다. 잘림 허용은 한글 단어가 줄 끝에서 잘려도 되는지를 메모마다 따로 정하고, 쓰기 화면에 바로 보입니다. 붙여넣기 단추는 휴대폰에 따라 처음 한 번 클립보드 권한을 물을 수 있고, 안 되면 본문을 길게 눌러 붙여 넣으면 됩니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 접기 제목은 원래 단계(대제목 · 소제목 · 본문) 모양과 굵게 · 형광펜 같은 서식을 그대로 유지하고, 접기를 풀면 원래 단계로 돌아갑니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류 … 선택 ›” 줄을 누르면 분류를 선택합니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드(글 파일)가 있습니다. 복사는 클립보드에 복사, 공유는 휴대폰 공유창 열기, 다운로드는 파일 만들기입니다. 공유창이 열리지 않는 화면에서는 복사할지 묻습니다. 같은 메뉴의 간격에서 줄 간격과 좌우 여백을 고르면 메모에도 바로 반영됩니다. 본문을 누르면 바로 키보드가 뜹니다. 분류 줄 오른쪽 “입력 중” 단추를 누르면 키보드가 닫히고 “입력 끔”이 되어, 본문을 눌러도 키보드 없이 글을 고르고 서식만 바꿀 수 있습니다. 다시 누르면 입력이 켜집니다. 문단 전체를 들여쓴 곳은 쓰기 화면에서 왼쪽 세로줄로 보입니다. 메모 머리의 ${ic('flag')} 대표 구절, ${ic('link')} 관련 구절을 누르면 그 본문으로 가고 “메모로 돌아가기 ›”로 돌아옵니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span></div><div class="hrow"><span>${ic('link')}관련 구절</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span></div>`)}
-    ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 형광펜 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다. 아래 메뉴의 정렬에서 성경 순서 · 책 순서 · 최신 순을 고르고, 오른쪽 위에서 권을 고릅니다. 오른쪽 위 ${ic('search')} 찾기에서 구절(예: 요 3:16, 시편 51편, 시 51:3)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다. 구절 결과를 누르면 그날의 첫 쪽이 아니라 그 구절이 있는 쪽이 바로 열립니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
+    ${sec('구절 고르기 · 표시', `구절을 길게 누르면 그 낱말이 골라지고, 손을 떼지 않고 그대로 끌면 원하는 데까지 넓어집니다. 손을 떼면 아래에 메뉴가 뜹니다. 휴대폰의 복사·검색 메뉴는 뜨지 않습니다. 한 절 전체는 메뉴 오른쪽 위 [구절 전체]로 고릅니다. 다시 고르려면 다시 길게 누르면 됩니다. 윗줄은 ${ic('hl')} 하이라이트, <b>U</b> 밑줄, <b>B</b> 진하게, ${ic('er')} 삭제, 아랫줄은 ${ic('memo')} 메모, ${ic('copy')} 복사, ${ic('share')} 공유입니다. 서식은 눌러도 메뉴가 닫히지 않아 연달아 고를 수 있습니다. 일자별에서 하든 주제별에서 하든 같은 자리에 남습니다.`, FIG.mark())}
+    ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 위에 제목과 분류 줄, 아래(키보드 바로 위)에 도구 한 줄이 있습니다. 도구 줄은 실행 취소 · 하이라이트 · 진하게 · 밑줄 · ⋯ 이고, 지금 적용된 서식은 진하게 표시됩니다. ⋯를 누르면 패널이 열립니다. 글자 줄은 글꼴 · 글자색 · 서식 제거, 문단 줄은 단계 · 정렬 · 문단 모양 · 간격 · 잘림 허용, 넣기 줄은 목록 · 인용 · 구분선 · 그림, 편집 줄은 잘라내기 · 복사 · 붙여넣기 · 모두 선택 · 다시 실행입니다. 작은 창은 누른 아이콘 가까이 뜨고, 지금 값에는 ✓가 붙습니다. 단계는 제목 1 · 제목 2 · 제목 3 · 본문 1 · 본문 2(각주용 작은 글)이고 문단 단위로 바뀝니다. 문단 모양에서는 첫 줄과 문단 전체를 따로, ◀ ▶를 누를 때마다 한 글자 폭씩 움직입니다(문단 전체는 화면 폭의 절반까지). 간격은 메모 읽기의 줄 간격 · 여백과 같은 값이라 함께 바뀝니다. 잘림 허용은 한글 단어가 줄 끝에서 잘려도 되는지를 메모마다 따로 정하고, 쓰기 화면에 바로 보입니다. 붙여넣기 단추는 휴대폰에 따라 처음 한 번 클립보드 권한을 물을 수 있고, 안 되면 본문을 길게 눌러 붙여 넣으면 됩니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 접기 제목은 원래 단계(대제목 · 소제목 · 본문) 모양과 진하게 · 하이라이트 같은 서식을 그대로 유지하고, 접기를 풀면 원래 단계로 돌아갑니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류 … 선택 ›” 줄을 누르면 분류를 선택합니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드(글 파일)가 있습니다. 복사는 클립보드에 복사, 공유는 휴대폰 공유창 열기, 다운로드는 파일 만들기입니다. 공유창이 열리지 않는 화면에서는 복사할지 묻습니다. 같은 메뉴의 간격에서 줄 간격과 좌우 여백을 고르면 메모에도 바로 반영됩니다. 본문을 누르면 바로 키보드가 뜹니다. 분류 줄 오른쪽 “입력 중” 단추를 누르면 키보드가 닫히고 “입력 끔”이 되어, 본문을 눌러도 키보드 없이 글을 고르고 서식만 바꿀 수 있습니다. 다시 누르면 입력이 켜집니다. 문단 전체를 들여쓴 곳은 쓰기 화면에서 왼쪽 세로줄로 보입니다. 쓰기 화면의 “구절 … 연결 ›” 줄을 누르면 구절 연결 창이 열립니다. “창 7:19”, “요 3:16~18”처럼 입력하거나 책 → 장 → 절을 눌러 연결하고, 처음 연결한 구절이 ${ic('flag')} 대표 구절, 나머지는 ${ic('link')} 관련 구절이 됩니다. 관련 구절은 접혀 있어 개수와 앞의 두 구절만 보이고, 펼치면 구절을 눌러 대표 구절로 바꾸거나 ✕로 뺄 수 있습니다. “본문 속 구절 찾기”는 써 둔 글에서 구절 표기를 찾아 고르게 하고, AI 답을 붙여 넣으면 글 속 구절을 후보로 찾아 아래에 알려 줍니다(누르면 확인 후 연결). 앱에 없는 구절은 다른 구절에 잇지 않고 외부 참조로 권·장·절만 보관합니다. 외부 참조는 회색으로 보이고, 누르면 ${ic('copy')} 구절 위치 복사와 ${ic('websearch')} 구글에서 보기(“개역개정 4판”을 붙여 찾음)가 뜹니다. 구글 화면의 AI 요약 본문은 틀릴 때도 있으니 한 번 확인하는 것이 좋습니다. 메모 머리의 대표 구절 줄(오른쪽 ›)과 관련 구절을 누르면 그 구절이 있는 쪽으로 가고, 위의 “메모로 돌아가기 ›”로 돌아옵니다. 본문으로 가면 위쪽이 메모 띠 하나로 바뀝니다. 맨 위 줄은 ‹와 메모 제목(누르면 메모로 돌아감), 그 아래는 관련 구절 칩(지금 보는 구절은 진하게), 칩 아래 오른쪽 작은 글씨는 지금 본문의 권과 날짜입니다. 띠 안의 칩을 누르면 그 구절로 바로 옮겨 가고, ‹ 한 번으로 메모에 돌아옵니다. 메모 화면에는 아래 메뉴가 없고, 위 왼쪽 ‹는 들어온 곳(본문에서 왔다면 그 본문)으로, 제목 옆 “| 목차”는 메모 목록으로 갑니다. 메모 목록 오른쪽 위 정렬 아이콘으로 구절 순서 · 최신 순을 고르고, 목록 맨 아래 “최근 읽은 곳”을 누르면 마지막으로 읽던 메모의 그 자리로 이어 읽습니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span><span>›</span></div><div class="hrow"><span>${ic('link')}관련 구절 5</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span><span>외 3 ⌄</span></div><div class="hrow"><span class="pastef" style="color:#8a8f96">욥 38:4</span><span>${ic('copy')}</span><span>${ic('websearch')}</span></div>`)}
+    ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 하이라이트 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다(목록에서는 표시 서식 없이 보통 글자로 보이고, 누르면 그 자리로 갑니다). 아래 메뉴의 정렬에서 성경 순서 · 책 순서 · 최신 순을 고르고, 오른쪽 위에서 권을 고릅니다. 오른쪽 위 ${ic('search')} 찾기에서 구절(예: 요 3:16, 시편 51편, 시 51:3)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다. 구절 결과를 누르면 그날의 첫 쪽이 아니라 그 구절이 있는 쪽이 바로 열립니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
     ${ai ? tier('③ AI 활용') + sec('AI 활용 아이콘 세 가지', `구절을 고른 뒤 ${ic('ask')} AI와 간단 Q&A, ${ic('gem')} AI로 번역 비교를 누릅니다. 구절 표시 옆 ${ic('cmp')} 나침반은 AI로 배경·문맥 살피기입니다. 누르면 잠시 “붙여넣으세요” 안내가 뜬 뒤 연결한 AI 창이 열립니다. 구절과 요청은 이미 복사되어 있으니, Claude·Gemini는 입력칸을 길게 눌러 붙여넣기 한 뒤 보내면 됩니다. ChatGPT는 입력칸에 채워진 채 열리니 보내기만 누르면 됩니다. 본문 아래 펼친 개역한글 줄도 길게 눌러 고르면 AI에게 물을 수 있습니다. 최종 판단은 스스로 내리며 묵상하세요.`, FIG.ai()) + sec('AI 지침', '사용법 및 설정 › AI 활용에서 세 지침을 “AI에 저장”해 두어야 AI가 짧은 요청만으로 지침대로 답합니다. 지침은 “전문 보기”로 읽고 “수정”으로 바꿀 수 있습니다. 저장한 지침은 단추가 “✓ 저장 완료”로 바뀌고, 다시 누르면 새로 저장합니다. 붙여 넣을 때 AI가 “외부 지시문일 수 있다”는 안내를 띄울 수 있는데, 이 앱의 성경 읽기 지침이니 읽어 보고 보내시면 됩니다. 연결할 AI를 바꾸면 새 AI에 지침을 다시 저장해 주세요.') : ''}
     ${tier('더 알아두기')}
     ${sec('다른 번역 보기', `구절 표시 옆 ${ic('dual', 'on')}를 누르면 그 본문 아래에만 번역 줄이 나타납니다. 개역한글(⌄)은 앱 안에서 각 구절 아래에 바로 보이고, ↗는 YouVersion(성경 앱)에서 그 본문을 엽니다. ESV · 새번역 · AMP(Amplified Bible, 괄호 속 풀이로 낱말의 뜻을 넓혀 보여 주는 영어 번역)를 열 수 있습니다. 펼친 개역한글 줄을 길게 눌러 고르면 AI와 간단 Q&A · AI로 번역 비교 · 복사 · 메모 메뉴가 뜹니다.`, `<div class="hrow ph"><b>창세기 6:5~7</b><span>${ai ? ic('cmp') : ''}${ic('dual', 'on')}</span></div><div class="hrow dvl"><span>개역한글 ⌄</span><span>·</span><span>ESV ↗</span><span>|</span><span>새번역 ↗</span><span>·</span><span>NIV ↗</span></div>`)}
-    ${sec('더 깊고 넓게 읽기', '어떤 날은 읽기 완료 아래에 “더 깊고 넓게 읽기” 칸이 있습니다. 누르면 그날 말씀과 이어지는 긴 본문이 펼쳐집니다. 읽기 완료와는 따로입니다.', `<div class="hrow deepf"><span>더 깊고 넓게 읽기 · 창 7</span><span>⌄</span></div>`)}
+    ${sec('더 깊고 넓게 읽기', '어떤 날은 읽기 완료 아래에 “더 깊고 넓게 읽기” 칸이 있습니다. 누르면 그날 말씀과 이어지는 긴 본문이 펼쳐집니다. 읽기 완료와는 따로입니다. 그 아래 “＋ 더 깊고 넓게 읽기에 구절 추가”로 자주 묵상할 구절을 직접 넣을 수 있습니다. 구절 위치(예: 룻 1:16~18)를 적고 성경 앱 등에서 복사한 본문을 붙여 넣으면 되고, “16 … 17 …”처럼 절 번호가 있으면 절마다 나뉩니다. 내가 넣은 구절은 “내가 넣은 구절” 표시가 붙고, 펼친 본문 끝의 “수정 · 삭제”로 고칩니다. 이 휴대폰에만 저장되고 백업 파일에 함께 들어가며, 표시 · 메모 · 구절 연결도 앱에 있던 본문과 똑같이 됩니다. 메모에 외부 참조로 보관해 둔 구절을 넣으면 그 메모와 저절로 이어집니다. 나중에 같은 구절이 앱 업데이트로 들어오면 내 구절은 지우지 않고 “앱에 이미 들어 있는 것”으로 알려 주고, 메모 연결은 앱 본문 쪽으로 옮깁니다.', `<div class="hrow deepf"><span>더 깊고 넓게 읽기 · 창 7</span><span>⌄</span></div>`)}
     ${sec('매일 알림 · 백업', `사용법 및 설정 › 매일 알림에서 캘린더에 "${NOTIFY_TITLE}" 반복 일정을 넣습니다. 알림의 링크를 누르면 그날 말씀으로 바로 갑니다. 기록은 이 휴대폰 안에만 있으니 사용법 및 설정 › 메모·기록에서 백업 파일을 내보내 보관해 두세요.`)}
     ${sec('구글 검색 막대가 메뉴를 가릴 때', '구절을 고를 때 화면 아래에 구글 검색 막대(“탭하여 검색”)가 먼저 뜨면, 크롬에서 그 기능을 끄면 됩니다. 크롬 버전에 따라 위치가 조금 다르고, Google 서비스에 없으면 “개인정보 보호 및 보안” 아래쪽에 있습니다.', `<div class="hrow path">크롬 ⋮ › 설정 › Google 서비스 › <b>탭하여 검색</b> 끄기</div>`)}
    </div></div>`;

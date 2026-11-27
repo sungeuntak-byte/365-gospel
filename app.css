@@ -1307,3 +1307,67 @@ html.mpage .body.memo{padding-bottom:100vh}
 .mbody.ed [style*="padding-left"]{box-shadow:inset 3px 0 0 #dccbb2}
 /* 한글 단어 잘림 허용 끔(메모마다) */
 .memo .mbody.wkeep p,.memo .mbody.wkeep li{word-break:keep-all}
+/* ===== 0.9.26 구절 연결 · 외부 참조 · 메모 상세 ===== */
+.repbox .rl.rlg{width:100%;text-align:left;padding:2px 0}
+.repbox .rl .rgo{display:inline-flex;align-items:center;color:var(--copper);flex:none}
+.repbox .rl .rgo svg.i{width:18px;height:18px}
+.repbox.ext{background:#f1f1ef}
+.repbox.ext .rl{color:#6f747b}.repbox.ext .rl .rgo{color:#7d838a}
+.repbox .rtx{font-size:12.5px;color:#8a8f96;margin-top:3px;font-family:var(--sans)}
+.relbox.fold{flex-direction:column;gap:6px}
+.relbox .relhd{display:flex;align-items:center;gap:8px;width:100%;text-align:left}
+.relbox .relhd .rlab{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;color:var(--v1);margin:0;white-space:nowrap}
+.relbox .relhd .rlab svg.i{width:15px;height:15px;color:var(--sand-ic)}
+.relbox .relhd .rsum{flex:1;min-width:0;font-size:12.5px;color:#8a7a68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.relbox .relhd .rch{width:16px;height:16px;color:var(--sand-ic);margin-left:auto;flex:none}
+.rchips button.extchip,.mband .rchips button.extchip{color:#6f747b;background:#f4f4f2;border:1px dashed #c4c7cb}
+.uipop .extbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.uipop .extbtns button{width:46px;height:42px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--navy)}
+.uipop .extbtns svg.i{width:22px;height:22px}
+#sheet .vsec{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
+#sheet .vst{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--copper)}
+#sheet .vst svg.i{width:15px;height:15px}
+#sheet .vrelhd{width:100%;text-align:left;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fbf8f3}
+#sheet .vrelhd .vsum{flex:1;min-width:0;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px}
+#sheet .vrelhd .rch{width:16px;height:16px;margin-left:auto;flex:none}
+#sheet .vchip.ext{border-style:dashed;background:#f4f4f2}
+#sheet .vchip.ext button{color:#6f747b}
+#sheet .vchip button svg.i{width:13px;height:13px;color:var(--copper);vertical-align:-2px;margin-right:2px}
+#sheet .vhint{font-size:11.5px;color:var(--muted);margin-left:auto}
+.ecat .tag.vt.ext{color:#6f747b;background:#f1f1ef;border-style:dashed}
+.ecat .tag.vt.rel svg{color:var(--sand-ic)}
+.mrecent{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;margin-top:14px;padding:12px 14px}
+.mrecent .legend{font-size:11.5px;font-weight:700;color:var(--copper)}
+.mrecent .mrt{font-family:var(--serif);font-size:15.5px;font-weight:700;color:var(--ink)}
+.mrecent .mrs{font-size:12.5px;color:var(--muted)}
+.bar .ttl .tgrp .gt{display:inline-flex;align-items:center;gap:.22em}
+.bar .ttoc{min-width:0;min-height:0;color:#fff}
+body[data-theme="bright"] .bar .ttoc,body[data-theme="bright"] .bar .ttoc svg.i{color:var(--barfg)}
+body[data-theme="bright"] .bar .tsep{background:rgba(0,0,0,.25)}
+.screen.mview .body{padding-bottom:calc(28px + var(--safe-b))}
+/* ===== 0.9.27 메모 띠 · 주제 줄바꿈 · 내 구절 ===== */
+.tseg{display:inline-block}
+.rhead.frommemo{display:none}
+.reader .mband{top:calc(var(--safe-t))!important;padding:10px 12px 8px;gap:4px}
+.mband .mb-back{display:flex;align-items:center;gap:4px;width:100%;text-align:left;font-size:15px;font-weight:700;color:var(--ink);min-height:34px}
+.mband .mb-back svg.i{width:18px;height:18px;flex:none;color:#5c4630}
+.mband .mb-back .mic{color:var(--sand-ic)}
+.mband .mbt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mband .mrel{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.mband .mrl{font-size:12px;color:#8a7a68;font-weight:700}
+.mband .rchips{padding-bottom:7px;scrollbar-width:thin}
+.mband .rchips::-webkit-scrollbar{height:3px}
+.mband .rchips::-webkit-scrollbar-thumb{background:#cdbfae;border-radius:2px}
+.mband .rchips button.cur{border:1.5px solid #8a6a48;background:#fbf3e7;color:#5c4630}
+.mband .mloc{align-self:flex-end;font-size:11.5px;color:#9a8b78;margin-top:1px}
+.deep.mine .dl em{font-style:normal;font-size:.78em;font-weight:600;color:#8a7a68;margin-left:6px;padding:1px 6px;border:1px solid #e2d4c1;border-radius:6px}
+.uxrow{display:flex;justify-content:flex-end;margin:6px 0 2px}
+.uxrow button{display:inline-flex;align-items:center;gap:4px;font-family:var(--sans);font-size:12.5px;color:#8a7a68}
+.uxrow svg.i{width:15px;height:15px}
+.uxadd{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 4px;font-family:var(--sans)}
+.uxadd>button{font-size:13px;color:#8a7a68;padding:6px 12px;border:1px dashed #d8c8b2;border-radius:10px}
+.uxdup{font-size:12px;color:#8a8f96;text-align:center}
+.uxdup button{color:#6f747b;text-decoration:underline}
+#sheet .uxf{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+#sheet .uxf label{font-size:13px;font-weight:700;color:var(--copper)}
+#sheet .uxf textarea{min-height:140px;font-size:14.5px;line-height:1.6;resize:vertical}

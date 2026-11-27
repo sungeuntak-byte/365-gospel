@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.27';
+const VERSION = '0.9.28';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -268,17 +268,13 @@ function bar(title, left = 'back', opts = {}) {
   const t = opts.logo ? `<b class="ttl">${LOGO}<span>${esc(title)}</span></b>` : opts.toc ? `<b class="ttl gt big"><span class="tgrp"><span class="gt">${opts.ic ? icon(opts.ic) : ''}<span>${esc(title)}</span></span><i class="tsep"></i><button class="ttoc" data-toc2="${opts.toc}">${icon('toc')}<span class="tt">목차</span></button></span></b>` : `<b class="ttl gt ${opts.big ? 'big' : ''}">${opts.ic ? icon(opts.ic) : ''}<span>${esc(title)}</span></b>`;
   return `<div class="bar">${l}${t}${r}</div>`;
 }
-// 아래 메뉴: 화면마다 알맞게 (아이콘만)
-//  홈(서랍): 메모 · 모아 보기 · 찾기 · 가가 · 설정 / 메모: 홈 · 모아 보기 · 정렬 · 가가 · 설정 / 모아 보기: 홈 · 메모 · 정렬 · 가가 · 설정 / 그 밖: 홈 · 메모 · 모아 보기 · 가가 · 설정
+// 아래 메뉴: 어느 화면에서나 다섯 칸 고정 — 홈 · 메모 · 되새김 · 찾기 · 사용법 및 설정 (지금 화면은 진하게)
+// 가가(화면 글자 크기)는 설정의 「읽기·표시 설정」으로, 정렬은 메모·되새김 화면 오른쪽 위로 옮김 (0.9.28)
 function nav(on, opts = {}) {
   const ctx = opts.ctx || (on === 'home' ? 'home' : 'other');
   const B = (k, ic, t, h) => `<button class="${k === on ? 'on' : ''}" data-nav="${h}" aria-label="${t}">${ic}</button>`;
-  const home = B('home', icon('home'), '홈', '#/'), memo = B('memo', `<span class="mgo">›</span>${icon('memos')}`, '메모로', '#/memos'), col = B('col', icon('bmk'), '되새김', '#/col/hl'), find = B('find', icon('search'), '찾기', '#/find');
-  const sort = `<button data-act="sort" aria-label="정렬">${icon('sort')}</button>`;
-  const ui = `<button data-act="ui" class="navui" aria-label="화면 글자 크기"><span class="gg"><span class="a">가</span><span class="b">가</span></span></button>`;
   const set = `<button class="${on === 'set' ? 'on' : ''} ${backupDue() ? 'dot' : ''}" data-nav="#/set" aria-label="사용법 및 설정">${icon('gearbook')}</button>`;
-  // 다섯 칸 고정: 홈 · 메모 · 되새김 · 가가 · 설정 (메모·되새김 화면에서는 자기 자리가 정렬)
-  const it = [ctx === 'home' ? home.replace('class="', 'class="on ') : home, ctx === 'memo' ? (opts.sort ? sort : memo.replace('class="', 'class="on ')) : memo, ctx === 'col' ? sort : col, ui, set];
+  const it = [B('home', icon('home'), '홈', '#/'), B('memo', `<span class="mgo">›</span>${icon('memos')}`, '메모로', '#/memos'), B('col', icon('bmk'), '되새김', '#/col/hl'), B('find', icon('search'), '찾기', '#/find'), set];
   return `<nav class="nav ic n5 c-${ctx}">${it.join('')}</nav>`;
 }
 function navAbove(p, btn) { const nv = $('.nav'); p.style.bottom = nv ? (innerHeight - nv.getBoundingClientRect().top + 8) + 'px' : ''; if (btn) requestAnimationFrame(() => { const r = btn.getBoundingClientRect(), w = p.offsetWidth; p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.right = 'auto'; }); }
@@ -477,7 +473,7 @@ async function vHome() {
     main = cardHTML(d2, vv, `#/read/${d2.id}?at=${vv[0][0]}:${vv[0][1]}${T ? '&t=1' : ''}`, '최근 읽은 곳');
   }
   const vols = `<div class="vols">${[1, 2, 3].map(n => `<button class="volc" style="--c:var(--v${n})" data-go="#/vol/${n}"><b>${vlabel(n)}</b><div class="lab">${roundLabel(n)}</div></button>`).join('')}</div>`;
-  $('#app').innerHTML = `<div class="screen homes">${bar(APPNAME, '', { logo: true, findOnly: true })}
+  $('#app').innerHTML = `<div class="screen homes">${bar(APPNAME, '', { logo: true })}
     <div class="body home">
       <div class="htabs" id="ht">${[['date', '일자별'], ['topic', '주제별']].map(([v, t]) => `<button data-v="${v}" class="${tab === v ? 'on' : ''}">${tab === v ? `<span class="tgrp"><span>${t}</span><i class="tsep"></i><span class="ttoc" data-toc="${v}">${icon('toc')}<span class="tt">목차</span></span></span>` : t}</button>`).join('')}<button data-v="today" class="wide ${tab === 'today' ? 'on' : ''}">오늘의 말씀</button></div>
       ${main}
@@ -535,7 +531,7 @@ async function vToc(kind, vol, fresh) {
   vol = vol || ST.set.vol;
   await loadVol(vol);
   const y = fresh ? 0 : window.scrollY;
-  $('#app').innerHTML = `<div class="screen">${bar(kind === 'date' ? '일자별 목차' : '주제별 목차', 'back', { findOnly: true, ic: 'toc' })}<div class="body">
+  $('#app').innerHTML = `<div class="screen">${bar(kind === 'date' ? '일자별 목차' : '주제별 목차', 'back', { ic: 'toc' })}<div class="body">
     <div class="seg" id="tv">${[1, 2, 3].map(n => `<button data-v="${n}" class="${n === vol ? 'on' : ''}">${vlabel(n)}</button>`).join('')}</div>
     ${kind === 'date' ? dateTocHTML(vol) : topicTreeHTML(vol)}</div>${nav('')}</div>`;
   window.scrollTo(0, y);
@@ -1275,7 +1271,7 @@ async function vVol(n) {
       toc += `<div class="st-t">${esc(s.title)}</div><div class="dchips">${ds.map(d => `<button class="${P.read[d.id] ? 'f' : ''}" data-go="#/read/${d.id}">${d.m}/${d.d}</button>`).join('')}</div>`;
     }
   }
-  $('#app').innerHTML = `<div class="screen">${bar(vlabel(n), 'back', { findOnly: true })}
+  $('#app').innerHTML = `<div class="screen">${bar(vlabel(n), 'back')}
     <div class="body">
       <div class="seg" id="vs">${[1, 2, 3].map(k => `<button data-v="${k}" class="${k === n ? 'on' : ''}">${vlabel(k)}</button>`).join('')}</div>
       <div class="row between"><b style="color:var(--vc)">${roundLabel(n).split(' · ')[0]}</b><span class="lab plg"><span><i class="lg-t"></i> 오늘</span><span><i class="lg-f"></i> 읽음</span><span>${c} / 365일</span></span></div>
@@ -1286,29 +1282,39 @@ async function vVol(n) {
 }
 
 /* ---------- 모아 보기 ---------- */
-let colSort = 'bible', colVol = 0;
+let colSort = 'bible', colScope = 'all', colVol = 0, colTp = null, colTpOpen = true; // 되새김 범위: 전체 › 권별 › 주제별
 function locLabel(dayId) { const d = D.days[dayId]; return `${vlabel(d.vol)} ${dlabel(d)}`; }
 function refShort(pid, v) { const d = D.days[pid.split('-p')[0]], p = d.pp[+pid.split('-p')[1] - 1]; return v == null ? p.ref : `${p.abbr} ${p.ch}:${v}`; }
 const fmtDate = ts => { const d = new Date(ts); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`; };
 async function vCol() {
   await loadAll();
+  // 하이라이트·밑줄·진하게를 겹쳐 했어도 한 줄만(최신 것)
+  const one = new Map(); ST.marks.filter(m => D.days[m.day]).forEach(m => { const k = `${m.pid}:${m.v}:${m.s}:${m.e}`, o = one.get(k); if (!o || m.ts > o.ts) one.set(k, m); });
+  const all = [...one.values()].map(m => {
+    const tx = vtext(m.pid, m.v).slice(m.s, m.e), d = D.days[m.day], p = d.pp[+m.pid.split('-p')[1] - 1];
+    return { ord: D.order[m.day] * 1000 + m.v + m.s / 1e4, bk: (p ? bkey(p.code, p.ch, m.v) : 0) + m.s / 1e4, ts: m.ts, vol: d.vol, tp: d.t,
+      html: `<button class="it" data-go="#/read/${m.day}?at=${m.pid}:${m.v}&o=1"><span class="t">${refShort(m.pid, m.v)} · ${locLabel(m.day)}</span><span class="q">${esc(tx)}</span><span class="m">${fmtDate(m.ts)}</span></button>` };
+  });
+  const vol0 = ST.set.vol || 1, tps = Object.values(D.topics).sort((x, y) => x.n - y.n);
+  if (!colVol) colVol = vol0;
+  if (!colTp || !D.topics[colTp]) colTp = (tps.find(t => t.vol === vol0) || tps[0]).id;
+  const n = f => all.filter(f).length, pill = k => `<span class="n">${k}</span>`;
+  const sc = [['all', '전체'], ['vol', '권별'], ['topic', '주제별']];
+  let sub = '';
+  if (colScope === 'vol') sub = `<div class="colsub cvols">${[1, 2, 3].map(v => `<button data-cv="${v}" class="${v === colVol ? 'on' : ''}" style="--c:var(--v${v})">${vlabel(v)}${pill(n(r => r.vol === v))}</button>`).join('')}</div>`;
+  if (colScope === 'topic') {
+    const row = t => `<button data-ct="${t.id}" class="${t.id === colTp ? 'on' : ''}" style="--c:var(--v${t.vol})"><i>${t.n}</i><span class="tt">${esc(t.title)}</span>${pill(n(r => r.tp === t.id))}${!colTpOpen ? fx(false) : ''}</button>`;
+    sub = `<div class="colsub ctps ${colTpOpen ? '' : 'shut'}">${(colTpOpen ? tps : tps.filter(t => t.id === colTp)).map(row).join('')}</div>`;
+  }
+  const ctl = `<div class="colhd"><div class="seg colseg">${sc.map(([v, t]) => `<button data-cs="${v}" class="${v === colScope ? 'on' : ''}">${t}${v === 'all' ? ` <small>${all.length}</small>` : ''}</button>`).join('')}</div><button class="xall" data-act="sort" aria-label="정렬">${icon('sort')}</button></div>${sub}`;
+  let rows = colScope === 'vol' ? all.filter(r => r.vol === colVol) : colScope === 'topic' ? all.filter(r => r.tp === colTp) : all.slice();
+  rows.sort((a, b) => colSort === 'recent' ? b.ts - a.ts : colSort === 'text' ? a.ord - b.ord : a.bk - b.bk || a.ord - b.ord);
   const SN = { bible: '성경 순서', text: '책 순서', recent: '최신 순' };
-  const ctl = `<div class="row between"><span class="lab">${SN[colSort] || ''} · 아래 정렬에서 바꿈</span>
-    <select id="cv" class="field" style="width:auto;padding:6px 8px">${['전체', '제1권', '제2권', '제3권'].map((t, k) => `<option value="${k}" ${k === colVol ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
-  $('#app').innerHTML = `<div class="screen">${bar('되새김', 'back', { findOnly: true, ic: 'bmk', big: true })}<div class="body">${ctl}<div class="card list" id="cl"></div></div>${nav('col', { ctx: 'col' })}</div>`;
-  const draw = () => {
-    const one = new Map(); ST.marks.filter(m => D.days[m.day]).forEach(m => { const k = `${m.pid}:${m.v}:${m.s}:${m.e}`, o = one.get(k); if (!o || m.ts > o.ts) one.set(k, m); }); // 하이라이트·밑줄·진하게를 겹쳐 했어도 한 번만
-    let rows = [...one.values()].map(m => {
-      const tx = vtext(m.pid, m.v).slice(m.s, m.e), p = D.days[m.day].pp[+m.pid.split('-p')[1] - 1];
-      return { ord: D.order[m.day] * 1000 + m.v + m.s / 1e4, bk: (p ? bkey(p.code, p.ch, m.v) : 0) + m.s / 1e4, ts: m.ts, vol: D.days[m.day].vol,
-        html: `<button class="it" data-go="#/read/${m.day}?at=${m.pid}:${m.v}&o=1"><span class="t">${refShort(m.pid, m.v)} · ${locLabel(m.day)}</span><span class="q">${esc(tx)}</span><span class="m">${fmtDate(m.ts)}</span></button>` };
-    });
-    if (colVol) rows = rows.filter(r => r.vol === colVol);
-    rows.sort((a, b) => colSort === 'recent' ? b.ts - a.ts : colSort === 'text' ? a.ord - b.ord : a.bk - b.bk || a.ord - b.ord);
-    $('#cl').innerHTML = rows.length ? rows.map(r => r.html).join('') : `<div class="empty">아직 표시한 말씀이 없습니다.</div>`;
-  };
-  $('#cv').onchange = e => { colVol = +e.target.value; draw(); };
-  draw();
+  $('#app').innerHTML = `<div class="screen">${bar('되새김', 'back', { big: true })}<div class="body">${ctl}
+    <div class="lab colnote">${rows.length ? `${rows.length}곳 · ${SN[colSort] || ''}` : ''}</div><div class="card list" id="cl">${rows.length ? rows.map(r => r.html).join('') : `<div class="empty">${all.length ? '이 범위에는 아직 표시한 말씀이 없습니다.' : '아직 표시한 말씀이 없습니다.'}</div>`}</div></div>${nav('col', { ctx: 'col' })}</div>`;
+  $$('[data-cs]').forEach(b => b.onclick = () => { if (colScope === b.dataset.cs) return; colScope = b.dataset.cs; colTpOpen = true; vCol(); });
+  $$('[data-cv]').forEach(b => b.onclick = () => { colVol = +b.dataset.cv; vCol(); });
+  $$('[data-ct]').forEach(b => b.onclick = () => { if (!colTpOpen) { colTpOpen = true; vCol(); return; } colTp = b.dataset.ct; colTpOpen = false; vCol(); });
 }
 
 /* ---------- 메모: 색인·분류 ---------- */
@@ -1456,7 +1462,7 @@ function vMemoList() {
   const allOpen = groups.every(([c]) => mOpen[c]);
   const list = `<div class="card mtoc">${groups.map(([c, arr]) => `<button class="crow ${mOpen[c] ? 'open' : ''}" data-cat="${esc(c)}"><span>${esc(c)}</span><span class="cnt">${arr.length}${fx(mOpen[c])}</span></button>${mOpen[c] ? `<div class="cbody">${arr.length ? arr.map(m => memoRow(m, c)).join('') : '<div class="empty small">아직 이 분류에 넣은 메모가 없습니다.</div>'}</div>` : ''}`).join('')}
       <button class="crow add" id="addcat"><span>＋ 분류 추가</span></button></div>`;
-  $('#app').innerHTML = `<div class="screen">${bar('메모', 'back', { findOnly: true, ic: 'memos', big: true })}<div class="body">
+  $('#app').innerHTML = `<div class="screen">${bar('메모', 'back', { big: true })}<div class="body">
     <div class="mhead"><b>Memo · 묵상&amp;연구</b><span class="row"><button class="btn sm" data-go="#/edit/new">${icon('memonew')}새 메모</button><button class="xall" data-act="sort" aria-label="정렬">${icon('sort')}</button><button class="xall" id="mx" aria-label="${allOpen ? '모두 접기' : '모두 펼치기'}">${icon(allOpen ? 'collapse' : 'expand')}</button></span></div>
     ${list}${recentMemoHTML()}</div>${nav('memo', { ctx: 'memo' })}</div>`;
   $('#mx').onclick = () => { mOpen = {}; if (!allOpen) groups.forEach(([c]) => mOpen[c] = true); vMemoList(); };
@@ -2426,7 +2432,7 @@ async function vFind(q0) {
   $('#app').innerHTML = `<div class="screen">${bar('찾기', 'back', { find: false })}<div class="body">
     <input class="field big" id="fq" placeholder="구절이나 낱말 (예: 요 3:16, 화목제물)" value="${esc(q0)}" inputmode="search">
     <div class="seg" id="fs">${[['all', '전체'], ['text', '본문'], ['memo', '메모']].map(([k, t]) => `<button data-v="${k}" class="${findScope === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-    <div id="fr"></div></div>${nav('')}</div>`;
+    <div id="fr"></div></div>${nav('find')}</div>`;
   await loadAll();
   const re = bookRegex();
   let t;
@@ -2512,15 +2518,17 @@ function vSet() {
   const s = ST.set;
   const segs = (k, arr) => `<div class="seg" data-k="${k}">${arr.map(([v, t]) => `<button data-v="${v}" class="${String(s[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const old = ST.lastBackup ? `${fmtDate(ST.lastBackup)} (${Math.floor((Date.now() - ST.lastBackup) / 864e5)}일 전)` : '아직 없음';
-  $('#app').innerHTML = `<div class="screen">${bar('사용법 및 설정', 'back', { findOnly: true, ic: 'gearbook' })}
+  $('#app').innerHTML = `<div class="screen">${bar('사용법 및 설정', 'back', { big: true })}
    <div class="body set">
-    <button class="helpbig" data-go="#/help">${icon('help')}<b>사용법</b><span>읽기 · 표시·메모 · AI</span></button>
-    <h3>보기</h3><div class="card">
-      <div class="lab">시작 화면</div><label class="chk"><input type="checkbox" id="intro" ${s.intro ? 'checked' : ''}> 앱을 열 때마다 시작 화면(롬 16:25~27) 보기</label>
+    <button class="helpbig" data-go="#/help">${icon('manual')}<b>사용법</b><span>읽기 · 표시·메모 · AI</span></button>
+    <h3>읽기·표시 설정</h3><div class="card">
+      <div class="lab">화면 글자 크기 (날짜·메뉴·목록 글씨)</div><div class="ustep" id="sus"></div>
       <div class="lab">색 테마</div>${segs('theme', THEMES)}
-      <div class="lab">읽는 방식·글자 크기·글꼴·줄 간격·여백은 책 속에서 화면 가운데를 눌러 바꾸세요. 날짜·메뉴 글씨는 아래 메뉴의 가가로 바꾸세요</div>
+      <div class="small">책 속 본문의 읽는 방식·글자 크기·글꼴·줄 간격·여백은 읽다가 화면 가운데를 눌러 바꿉니다.</div>
       </div>
-    <h3>올해 읽을 권</h3><div class="card">${segs('vol', [[1, '제1권'], [2, '제2권'], [3, '제3권']])}
+    <h3>앱 시작 및 읽기 설정</h3><div class="card">
+      <label class="chk"><input type="checkbox" id="intro" ${s.intro ? 'checked' : ''}> 앱을 열 때마다 시작 화면(롬 16:25~27) 보기</label>
+      <div class="lab">올해 읽을 권</div>${segs('vol', [[1, '제1권'], [2, '제2권'], [3, '제3권']])}
       <label class="chk"><input type="checkbox" id="ny" ${s.newYear ? 'checked' : ''}> 새해 첫날 “올해 읽을 권” 묻기</label></div>
     <h3>매일 알림</h3><div class="card">
       <div class="small">휴대폰 캘린더에 매일 반복 일정 "${NOTIFY_TITLE}"을 넣어 알림을 받습니다. 알림의 링크를 누르면 이 앱이 열립니다.</div>
@@ -2539,6 +2547,8 @@ function vSet() {
       성경 본문: ${esc(D.st.translation || '개역개정 4판')}. ${esc(D.st.copyright || '')}<br>
       본문 출처: 『365일 성경 묵상』 제1·2·3권</div>
    </div>${nav('set')}</div>`;
+  { const us = $('#sus'), draw = () => { us.innerHTML = `<button data-us="-1" aria-label="작게" ${ST.set.ui <= 0 ? 'disabled' : ''}>−</button><b>${UI_STEPS[ST.set.ui][1]}</b><button data-us="1" aria-label="크게" ${ST.set.ui >= UI_STEPS.length - 1 ? 'disabled' : ''}>+</button>`;
+    $$('[data-us]', us).forEach(x => x.onclick = () => { ST.set.ui = Math.max(0, Math.min(UI_STEPS.length - 1, ST.set.ui + +x.dataset.us)); save(); applyView(); draw(); }); }; draw(); }
   if (location.hash.includes('bk=1')) setTimeout(() => { const b = $('#bksec'); if (b) b.scrollIntoView({ block: 'start' }); }, 50);
   let vt = 0, vn = 0; $('#ver').onclick = () => { vn = Date.now() - vt < 900 ? vn + 1 : 1; vt = Date.now(); if (vn >= 5) { vn = 0; packAsk(); } };
   $$('.seg').forEach(g => g.addEventListener('click', async e => {
@@ -2626,19 +2636,18 @@ function vHelp() {
   let k = 0;
   const sec = (t, body, fig = '') => `<section class="hs ${k++ === 0 ? 'open' : ''}"><button class="hh"><span>${t}</span>${fx(false)}</button><div class="hb2">${fig ? `<div class="hfig">${fig}</div>` : ''}<p>${body}</p></div></section>`;
   const tier = t => `<div class="htier">${t}</div>`;
-  const gg = '<span class="hic"><span class="ga">가</span><span class="gb">가</span></span>';
-  $('#app').innerHTML = `<div class="screen">${bar('사용법', 'back', { find: false, ic: 'help' })}
+    $('#app').innerHTML = `<div class="screen">${bar('사용법', 'back', { ic: 'manual' })}
    <div class="body help">
     <button class="btn" data-go="#/tour">처음 안내 다시 보기 ›</button>
     ${tier('① 읽기')}
-    ${sec('첫 화면', '앱을 열면 [오늘의 말씀]이 켜져 있습니다. [일자별]과 [주제별]을 누르면 각각 최근 읽은 곳의 말씀이 뜨고(메모 · 찾기 · 되새김에서 연 구절도 쪽을 넘기거나 5초 이상 읽으면 두 곳 모두에 기록됩니다), 켜진 단추 안의 “☰ 목차”로 그 목차를 엽니다. 카드 아래 “펼쳐 읽기 ›”를 누르면 책 속에서 이어 읽습니다. 아래 메뉴는 늘 보이고, 그 위 가운데 화살표를 누르거나 위로 밀면 권별 진도가 올라옵니다. 찾기는 오른쪽 위 돋보기입니다.', '<div class="hrow"><span class="pastef">일자별</span><span class="pastef">주제별</span></div><div class="hrow"><span class="pastef on" style="flex:1;text-align:center">오늘의 말씀</span></div>')}
+    ${sec('첫 화면', '앱을 열면 [오늘의 말씀]이 켜져 있습니다. [일자별]과 [주제별]을 누르면 각각 최근 읽은 곳의 말씀이 뜨고(메모 · 찾기 · 되새김에서 연 구절도 쪽을 넘기거나 5초 이상 읽으면 두 곳 모두에 기록됩니다), 켜진 단추 안의 “☰ 목차”로 그 목차를 엽니다. 카드 아래 “펼쳐 읽기 ›”를 누르면 책 속에서 이어 읽습니다. 아래 메뉴는 늘 보이고, 그 위 가운데 화살표를 누르거나 위로 밀면 권별 진도가 올라옵니다.', '<div class="hrow"><span class="pastef">일자별</span><span class="pastef">주제별</span></div><div class="hrow"><span class="pastef on" style="flex:1;text-align:center">오늘의 말씀</span></div>')}
     ${sec('쪽 넘기기 · 다음 날', '화면 오른쪽 끝을 누르거나 왼쪽으로 밀면 다음 쪽, 왼쪽 끝을 누르거나 오른쪽으로 밀면 앞쪽입니다. 마지막 쪽에서 한 번 더 넘기면 다음 날로 갑니다. 주제별로 읽을 때는 같은 단원의 다음 말씀으로 가고, 날짜는 말씀 끝 오른쪽 아래에 작게 보입니다. 그날 끝에 “읽기 완료” 단추가 있습니다.', FIG.read)}
-    ${sec('읽기 메뉴 (화면 가운데)', `책 속에서 화면 가운데를 짧게 톡 누르면 메뉴가 뜹니다. 읽는 방식 · 글자 크기 · 글꼴 · 간격 · 배경색 아이콘 가운데 하나를 누르면 그 설정만 펼쳐집니다. 목차는 그날 본문 끝(읽기 완료 아래)에 있습니다. 날짜·메뉴 같은 화면 글씨는 아래 메뉴의 ${gg}로 바꿉니다.`, '<div class="hrow"><span class="pastef">읽는 방식</span><span class="pastef on">가가</span><span class="pastef">글꼴</span><span class="pastef">간격</span><span class="pastef">배경색</span></div><div class="hrow"><span class="pastef">가 −</span><b>20</b><span class="pastef">가 +</span></div>')}
-    ${sec('뒤로 가기 · 아래 메뉴', `왼쪽 위 ${ic('back')}와 휴대폰 뒤로 가기는 바로 앞 화면으로 돌아갑니다. 첫 화면에서는 두 번 눌러야 앱이 닫힙니다. 아래 메뉴는 어느 화면에서나 홈 · 메모 · 되새김 · 글자(가가) · 사용법 및 설정, 다섯 칸이 같은 자리에 있습니다. 메모와 되새김 화면에서는 자기 자리가 정렬로 바뀌고, 지금 있는 화면의 아이콘은 진하게 보입니다. 찾기는 오른쪽 위 돋보기입니다. 책 속에서는 맨 위 [제n권 일자별 읽기]나 [제n권 주제별 읽기]를 누르면 그 홈으로, 집 아이콘을 누르면 홈으로 갑니다.`)}
+    ${sec('읽기 메뉴 (화면 가운데)', `책 속에서 화면 가운데를 짧게 톡 누르면 메뉴가 뜹니다. 읽는 방식 · 글자 크기 · 글꼴 · 간격 · 배경색 아이콘 가운데 하나를 누르면 그 설정만 펼쳐집니다. 목차는 그날 본문 끝(읽기 완료 아래)에 있습니다. 날짜·메뉴 같은 화면 글씨는 사용법 및 설정 › 읽기·표시 설정의 “화면 글자 크기”에서 바꿉니다.`, '<div class="hrow"><span class="pastef">읽는 방식</span><span class="pastef on">가가</span><span class="pastef">글꼴</span><span class="pastef">간격</span><span class="pastef">배경색</span></div><div class="hrow"><span class="pastef">가 −</span><b>20</b><span class="pastef">가 +</span></div>')}
+    ${sec('뒤로 가기 · 아래 메뉴', `왼쪽 위 ${ic('back')}와 휴대폰 뒤로 가기는 바로 앞 화면으로 돌아갑니다. 첫 화면에서는 두 번 눌러야 앱이 닫힙니다. 아래 메뉴는 어느 화면에서나 ${ic('home')} 홈 · ${ic('memos')} 메모 · ${ic('bmk')} 되새김 · ${ic('search')} 찾기 · ${ic('gearbook')} 사용법 및 설정, 다섯 칸이 같은 자리에 있고, 지금 있는 화면의 아이콘은 진하게 보입니다. 정렬은 메모·되새김 화면 오른쪽 위 ${ic('sort')} 아이콘입니다. 책 속과 메모 화면에는 아래 메뉴가 없습니다. 책 속에서는 맨 위 [제n권 일자별 읽기]나 [제n권 주제별 읽기]를 누르면 그 홈으로, 집 아이콘을 누르면 홈으로 갑니다.`)}
     ${tier('② 표시 · 메모')}
     ${sec('구절 고르기 · 표시', `구절을 길게 누르면 그 낱말이 골라지고, 손을 떼지 않고 그대로 끌면 원하는 데까지 넓어집니다. 손을 떼면 아래에 메뉴가 뜹니다. 휴대폰의 복사·검색 메뉴는 뜨지 않습니다. 한 절 전체는 메뉴 오른쪽 위 [구절 전체]로 고릅니다. 다시 고르려면 다시 길게 누르면 됩니다. 윗줄은 ${ic('hl')} 하이라이트, <b>U</b> 밑줄, <b>B</b> 진하게, ${ic('er')} 삭제, 아랫줄은 ${ic('memo')} 메모, ${ic('copy')} 복사, ${ic('share')} 공유입니다. 서식은 눌러도 메뉴가 닫히지 않아 연달아 고를 수 있습니다. 일자별에서 하든 주제별에서 하든 같은 자리에 남습니다.`, FIG.mark())}
     ${sec('메모', `아래 메뉴 “메모”에서 분류별로 보고 “새 메모”로 씁니다. 구절 메뉴의 ${ic('memo')} 메모로 쓰면 그 구절에 걸리고, 구절 끝에 ${ic('memo')} 메모 아이콘이 붙습니다. 쓰기 화면은 위에 제목과 분류 줄, 아래(키보드 바로 위)에 도구 한 줄이 있습니다. 도구 줄은 실행 취소 · 하이라이트 · 진하게 · 밑줄 · ⋯ 이고, 지금 적용된 서식은 진하게 표시됩니다. ⋯를 누르면 패널이 열립니다. 글자 줄은 글꼴 · 글자색 · 서식 제거, 문단 줄은 단계 · 정렬 · 문단 모양 · 간격 · 잘림 허용, 넣기 줄은 목록 · 인용 · 구분선 · 그림, 편집 줄은 잘라내기 · 복사 · 붙여넣기 · 모두 선택 · 다시 실행입니다. 작은 창은 누른 아이콘 가까이 뜨고, 지금 값에는 ✓가 붙습니다. 단계는 제목 1 · 제목 2 · 제목 3 · 본문 1 · 본문 2(각주용 작은 글)이고 문단 단위로 바뀝니다. 문단 모양에서는 첫 줄과 문단 전체를 따로, ◀ ▶를 누를 때마다 한 글자 폭씩 움직입니다(문단 전체는 화면 폭의 절반까지). 간격은 메모 읽기의 줄 간격 · 여백과 같은 값이라 함께 바뀝니다. 잘림 허용은 한글 단어가 줄 끝에서 잘려도 되는지를 메모마다 따로 정하고, 쓰기 화면에 바로 보입니다. 붙여넣기 단추는 휴대폰에 따라 처음 한 번 클립보드 권한을 물을 수 있고, 안 되면 본문을 길게 눌러 붙여 넣으면 됩니다. 인용은 커서가 있는 문단을 인용 칸으로 만들고, 한 번 더 누르면 풀립니다. 제목 칸 오른쪽 ${ic('eye')} 미리보기를 누르면 완성된 모습이 보입니다. 접을 부분을 드래그해 고르고 위의 “접기”를 누르면 고른 부분의 첫 줄이 제목이 되고 나머지가 그 아래에 접힙니다. “접기 해제”는 고른 곳의 접기를 풀어 원래 글로 돌려놓습니다. 접기 제목은 원래 단계(대제목 · 소제목 · 본문) 모양과 진하게 · 하이라이트 같은 서식을 그대로 유지하고, 접기를 풀면 원래 단계로 돌아갑니다. 저장은 오른쪽 위 ${ic('check')}입니다. 불러온 묵상&연구 메모도 ${ic('pen')} 수정으로 고칠 수 있고, 고친 내용은 이 휴대폰에 따로 보관됩니다. 저장된 메모에서 글을 끌어 고르면 서식 메뉴가 뜨고, 고른 글에 부분 메모도 붙일 수 있습니다. 메모에 표나 그림을 넣은 경우, 표는 줄마다 접기 상자로 바뀌어 첫 칸이 제목이 되고 나머지 칸은 펼치면 보이며, 그림은 누르면 크게 보이며 두 손가락으로 확대할 수 있습니다. 크게 본 사진은 오른쪽 위 “공유”와 “다운로드”로 보내거나 휴대폰에 저장할 수 있습니다. 표나 글을 사진으로만 담았던 묵상&연구 메모는 글로 옮겨 항목마다 접어 두었고(폰 한 화면이 넘는 경우), “원본 보기”를 누르면 원래 사진을 그대로 볼 수 있습니다. AI 답에 “요약”과 “상세”가 있으면 무엇을 넣을지 묻고 자동으로 접어 둡니다. 저장된 메모의 접기는 상자를 누르면 그 상자 안에 내용이 펼쳐지고, 오른쪽 ⌄ ⌃ 아이콘으로 펼침·접힘이 보입니다. 접기가 여럿인 메모는 본문 위 오른쪽 아이콘으로 모두 펼치거나 모두 접습니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴의 “읽는 방식”에서 스크롤과 쪽 넘기기를 고를 수 있고(본문 읽기와 따로 기억합니다), 쪽 넘기기에서는 양 끝을 누르거나 밀어 넘깁니다. 쓰기 화면의 “분류 … 선택 ›” 줄을 누르면 분류를 선택합니다. 안이 빈 접기는 저장할 때 지워집니다. 저장된 메모의 ${ic('pen')} 수정 · ${ic('x')} 삭제로 고치거나 지웁니다. 메모를 읽다 화면 가운데를 누르면 아래 메뉴 맨 위에 수정 · 복사 · 공유 · 다운로드(글 파일)가 있습니다. 복사는 클립보드에 복사, 공유는 휴대폰 공유창 열기, 다운로드는 파일 만들기입니다. 공유창이 열리지 않는 화면에서는 복사할지 묻습니다. 같은 메뉴의 간격에서 줄 간격과 좌우 여백을 고르면 메모에도 바로 반영됩니다. 본문을 누르면 바로 키보드가 뜹니다. 분류 줄 오른쪽 “입력 중” 단추를 누르면 키보드가 닫히고 “입력 끔”이 되어, 본문을 눌러도 키보드 없이 글을 고르고 서식만 바꿀 수 있습니다. 다시 누르면 입력이 켜집니다. 문단 전체를 들여쓴 곳은 쓰기 화면에서 왼쪽 세로줄로 보입니다. 쓰기 화면의 “구절 … 연결 ›” 줄을 누르면 구절 연결 창이 열립니다. “창 7:19”, “요 3:16~18”처럼 입력하거나 책 → 장 → 절을 눌러 연결하고, 처음 연결한 구절이 ${ic('flag')} 대표 구절, 나머지는 ${ic('link')} 관련 구절이 됩니다. 관련 구절은 접혀 있어 개수와 앞의 두 구절만 보이고, 펼치면 구절을 눌러 대표 구절로 바꾸거나 ✕로 뺄 수 있습니다. “본문 속 구절 찾기”는 써 둔 글에서 구절 표기를 찾아 고르게 하고, AI 답을 붙여 넣으면 글 속 구절을 후보로 찾아 아래에 알려 줍니다(누르면 확인 후 연결). 앱에 없는 구절은 다른 구절에 잇지 않고 외부 참조로 권·장·절만 보관합니다. 외부 참조는 회색으로 보이고, 누르면 ${ic('copy')} 구절 위치 복사와 ${ic('websearch')} 구글에서 보기(“개역개정 4판”을 붙여 찾음)가 뜹니다. 구글 화면의 AI 요약 본문은 틀릴 때도 있으니 한 번 확인하는 것이 좋습니다. 메모 머리의 대표 구절 줄(오른쪽 ›)과 관련 구절을 누르면 그 구절이 있는 쪽으로 가고, 위의 “메모로 돌아가기 ›”로 돌아옵니다. 본문으로 가면 위쪽이 메모 띠 하나로 바뀝니다. 맨 위 줄은 ‹와 메모 제목(누르면 메모로 돌아감), 그 아래는 관련 구절 칩(지금 보는 구절은 진하게), 칩 아래 오른쪽 작은 글씨는 지금 본문의 권과 날짜입니다. 띠 안의 칩을 누르면 그 구절로 바로 옮겨 가고, ‹ 한 번으로 메모에 돌아옵니다. 메모 화면에는 아래 메뉴가 없고, 위 왼쪽 ‹는 들어온 곳(본문에서 왔다면 그 본문)으로, 제목 옆 “| 목차”는 메모 목록으로 갑니다. 메모 목록 오른쪽 위 정렬 아이콘으로 구절 순서 · 최신 순을 고르고, 목록 맨 아래 “최근 읽은 곳”을 누르면 마지막으로 읽던 메모의 그 자리로 이어 읽습니다.`, `<div class="hrow"><span>${ic('flag')}<b>대표 구절 · 요 3:16</b></span><span>›</span></div><div class="hrow"><span>${ic('link')}관련 구절 5</span><span class="pastef">롬 5:8</span><span class="pastef">요일 4:10</span><span>외 3 ⌄</span></div><div class="hrow"><span class="pastef" style="color:#8a8f96">욥 38:4</span><span>${ic('copy')}</span><span>${ic('websearch')}</span></div>`)}
-    ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 하이라이트 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다(목록에서는 표시 서식 없이 보통 글자로 보이고, 누르면 그 자리로 갑니다). 아래 메뉴의 정렬에서 성경 순서 · 책 순서 · 최신 순을 고르고, 오른쪽 위에서 권을 고릅니다. 오른쪽 위 ${ic('search')} 찾기에서 구절(예: 요 3:16, 시편 51편, 시 51:3)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다. 구절 결과를 누르면 그날의 첫 쪽이 아니라 그 구절이 있는 쪽이 바로 열립니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
+    ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 하이라이트 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다(목록에서는 표시 서식 없이 보통 글자로 보이고, 누르면 그 자리로 갑니다). 맨 위에서 전체 · 권별 · 주제별 범위를 고릅니다. 권별은 제1·2·3권, 주제별은 일곱 주제가 펼쳐지고, 주제를 고르면 목록이 접혀 고른 주제만 남습니다(다시 누르면 펼침). 오른쪽 위 ${ic('sort')} 정렬에서 성경 순서 · 책 순서 · 최신 순을 고릅니다. 아래 메뉴의 ${ic('search')} 찾기에서 구절(예: 요 3:16, 시편 51편, 시 51:3)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다. 구절 결과를 누르면 그날의 첫 쪽이 아니라 그 구절이 있는 쪽이 바로 열립니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
     ${ai ? tier('③ AI 활용') + sec('AI 활용 아이콘 세 가지', `구절을 고른 뒤 ${ic('ask')} AI와 간단 Q&A, ${ic('gem')} AI로 번역 비교를 누릅니다. 구절 표시 옆 ${ic('cmp')} 나침반은 AI로 배경·문맥 살피기입니다. 누르면 잠시 “붙여넣으세요” 안내가 뜬 뒤 연결한 AI 창이 열립니다. 구절과 요청은 이미 복사되어 있으니, Claude·Gemini는 입력칸을 길게 눌러 붙여넣기 한 뒤 보내면 됩니다. ChatGPT는 입력칸에 채워진 채 열리니 보내기만 누르면 됩니다. 본문 아래 펼친 개역한글 줄도 길게 눌러 고르면 AI에게 물을 수 있습니다. 최종 판단은 스스로 내리며 묵상하세요.`, FIG.ai()) + sec('AI 지침', '사용법 및 설정 › AI 활용에서 세 지침을 “AI에 저장”해 두어야 AI가 짧은 요청만으로 지침대로 답합니다. 지침은 “전문 보기”로 읽고 “수정”으로 바꿀 수 있습니다. 저장한 지침은 단추가 “✓ 저장 완료”로 바뀌고, 다시 누르면 새로 저장합니다. 붙여 넣을 때 AI가 “외부 지시문일 수 있다”는 안내를 띄울 수 있는데, 이 앱의 성경 읽기 지침이니 읽어 보고 보내시면 됩니다. 연결할 AI를 바꾸면 새 AI에 지침을 다시 저장해 주세요.') : ''}
     ${tier('더 알아두기')}
     ${sec('다른 번역 보기', `구절 표시 옆 ${ic('dual', 'on')}를 누르면 그 본문 아래에만 번역 줄이 나타납니다. 개역한글(⌄)은 앱 안에서 각 구절 아래에 바로 보이고, ↗는 YouVersion(성경 앱)에서 그 본문을 엽니다. ESV · 새번역 · AMP(Amplified Bible, 괄호 속 풀이로 낱말의 뜻을 넓혀 보여 주는 영어 번역)를 열 수 있습니다. 펼친 개역한글 줄을 길게 눌러 고르면 AI와 간단 Q&A · AI로 번역 비교 · 복사 · 메모 메뉴가 뜹니다.`, `<div class="hrow ph"><b>창세기 6:5~7</b><span>${ai ? ic('cmp') : ''}${ic('dual', 'on')}</span></div><div class="hrow dvl"><span>개역한글 ⌄</span><span>·</span><span>ESV ↗</span><span>|</span><span>새번역 ↗</span><span>·</span><span>NIV ↗</span></div>`)}

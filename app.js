@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.33';
+const VERSION = '0.9.34';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -124,10 +124,10 @@ function fixUX() { // 내 구절에 건 메모 연결을 지금 순서에 맞추
 }
 function uxSheet(dayId, u0) { // 「＋ 구절 추가」·수정
   const sh = $('#sheet'), d = D.days[dayId];
-  sh.innerHTML = `<div class="what cent">더 깊고 넓게 읽기 · ${u0 ? '내 구절 수정' : '구절 추가'}</div>
+  sh.innerHTML = `<div class="what cent">「더 깊고 넓게 읽기」 ${u0 ? '내 구절 수정' : '구절 추가'}</div>
     <div class="uxf"><label>구절 위치</label><input class="field" id="uxr" placeholder="예: 룻 1:16~18" value="${u0 ? esc(u0.short) : ''}" autocomplete="off">
     <label>본문</label><textarea class="field" id="uxt" rows="7" placeholder="성경 앱 등에서 복사해 붙여 넣으세요. “16 … 17 …”처럼 절 번호가 있으면 절마다 나눕니다.">${u0 ? esc(u0.text.map(([v, t]) => (u0.text.length > 1 ? v + ' ' : '') + t).join('\n')) : ''}</textarea>
-    <div class="vtip">${vlabel(d.vol)} ${dlabel(d)}의 「더 깊고 넓게 읽기」 끝에 붙습니다. 이 휴대폰에만 저장되고 백업 파일에 함께 들어갑니다.</div><div class="vmsg" id="uxm"></div></div>
+    <div class="vtip">${vlabel(d.vol)} ${dlabel(d)}의 「더 깊고 넓게 읽기」 끝에 붙습니다.<br>이 휴대폰에만 저장되고 백업 파일에 함께 들어갑니다.</div><div class="vmsg" id="uxm"></div></div>
     <div class="vact">${u0 ? '<button class="btn" id="uxdel">삭제</button>' : ''}<button class="btn" id="uxno">취소</button><button class="btn dark" id="uxok">저장</button></div>`;
   showSheet();
   $('#uxno').onclick = () => hideSheet();
@@ -240,6 +240,10 @@ function todayDayId(vol = ST.set.vol) {
 }
 const dlabel = d => `${d.m}월 ${d.d}일`;
 const vlabel = n => `제${n}권`;
+// 안내문: 문장이 끝나는 곳에서 줄바꿈 (0.9.34) — 새로 그려지는 안내문마다 한 번씩
+const SB_SEL = '.small,.sdesc,.gnote,.fnote,#sheet .vtip,.tcard p,.tipbox li,.modal .card>p,.empty';
+function sbFix(root) { (root.matches && root.matches(SB_SEL) ? [root] : []).concat([...(root.querySelectorAll ? root.querySelectorAll(SB_SEL) : [])]).forEach(el => { if (el.dataset.sb) return; el.dataset.sb = 1; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), ns = []; while (w.nextNode()) ns.push(w.currentNode); ns.forEach(n => { const parts = n.nodeValue.split(/(?<=[가-힣)”"」』][.!?])\s+(?=\S)/); if (parts.length < 2) return; const f = document.createDocumentFragment(); parts.forEach((t, i) => { if (i) f.appendChild(document.createElement('br')); f.appendChild(document.createTextNode(t)); }); n.parentNode.replaceChild(f, n); }); }); }
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) sbFix(n); }))).observe(document.documentElement, { childList: true, subtree: true });
 
 /* ---------- 진도 ---------- */
 function isRead(id) { const d = D.days[id]; return !!ST.prog[d.vol].read[id]; }
@@ -752,7 +756,7 @@ function dualBarHTML(day, j) {
 }
 const deepOpen = new Set();
 // 다음·이전 날: 일자별은 달력 순서, 주제별은 주제 › 단원 순서
-function stepDay(day, d, topic) { if (topic) { const id = D.tseq[D.tidx[day.id] + d]; return id ? D.days[id] : null; } return D.st.volumes[day.vol - 1].days[day.i + d] || null; }
+function stepDay(day, d, topic) { if (topic) { const id = D.tseq[D.tidx[day.id] + d]; return id ? D.days[id] : null; } const vs = D.st.volumes; let x = vs[day.vol - 1].days[day.i + d]; if (!x) { const nv = vs[day.vol - 1 + d]; if (nv) x = d > 0 ? nv.days[0] : nv.days[nv.days.length - 1]; } return x || null; } // 권 끝에서는 앞 권·다음 권으로 이어짐 (0.9.34)
 const stepLabel = (x, topic) => topic ? `${esc(x.p[0].ref)}${x.p.length > 1 ? ' 외' : ''}` : dlabel(x);
 function dayHTML(day, opts = {}) {
   const tp = D.topics[day.t], sb = D.subs[day.s], T = !!opts.topic;
@@ -774,16 +778,17 @@ function dayHTML(day, opts = {}) {
   });
   if (!opts.noDeep && !opts.noEnd) { const dup = UX_DUP[day.id] || []; deepH += `<div class="uxadd">${dup.length ? `<div class="uxdup">내가 넣은 구절 중 앱에 이미 들어 있는 것: ${dup.map(u => `<button data-uxed="${day.id}|${u.u}">${esc(u.short)}</button>`).join(' ')}</div>` : ''}<button data-uxadd="${day.id}">＋ 더 깊고 넓게 읽기에 구절 추가</button></div>`; }
   if (!opts.noEnd) {
-    const nxt = stepDay(day, 1, T);
+    const nxt = stepDay(day, 1, T), prv = stepDay(day, -1, T);
+    const sLab = (x, d) => T ? (d < 0 ? '이전 말씀' : '다음 말씀') : x ? (x.vol !== day.vol ? vlabel(x.vol) + ' ' : '') + dlabel(x) : (d < 0 ? '이전 날' : '다음 날');
     const sDays = sb.days, lastOfSub = sDays[sDays.length - 1] === day.id;
     const lastOfTp = lastOfSub && tp.subs[tp.subs.length - 1].id === sb.id;
-    let end = `<div class="dayend"><div class="rdline"><button class="readbtn ${isRead(day.id) ? 'on' : ''}" data-read="${day.id}"><span class="cb"></span><span>${dlabel(day)} 읽기 완료</span></button></div><div class="rdhint">누르면 표시 · 다시 누르면 취소</div></div><!--DEEP--><div class="dayend rest">
-      <div class="toclinks"><button data-go="#/toc/date?v=${day.vol}">‹ 일자별 목차</button><span>|</span><button data-go="#/toc/topic?v=${day.vol}">주제별 목차 ›</button></div>
-      ${nxt ? `<button class="nextbtn" data-nextday="${nxt.id}">${T ? '다음 말씀 · ' + stepLabel(nxt, T) : dlabel(nxt)} ›</button>` : ''}`;
+    let end = `<div class="dayend"><div class="rdline"><button class="readbtn ${isRead(day.id) ? 'on' : ''}" data-read="${day.id}"><span class="cb"></span><span>${T ? '' : dlabel(day) + ' '}읽기 완료</span></button></div><div class="rdhint">누르면 표시 · 다시 누르면 취소</div></div><!--DEEP--><div class="dayend rest">
+      <div class="toclinks"><button data-go="#/toc/date?v=${day.vol}">일자별 목차</button><span>|</span><button data-go="#/toc/topic?v=${day.vol}">주제별 목차</button></div>
+      <div class="stepbtns"><button class="prevbtn" ${prv ? `data-prevday="${prv.id}"` : 'disabled'}>‹ ${sLab(prv, -1)}</button><button class="nextbtn" ${nxt ? `data-nextday="${nxt.id}"` : 'disabled'}>${sLab(nxt, 1)} ›</button></div>`;
     if (lastOfSub) end += `<div class="unitend"><div class="ut">「${esc(sb.title)}」</div><div class="line">단원 끝</div></div>`;
     if (lastOfTp) end += `<div class="topicend"><div class="tt">「${esc(tp.title)}」</div><div class="line">주제 끝</div></div>`;
     end += '</div>';
-    if (T) end = `<div class="datelink"><button data-go="#/read/${day.id}">${vlabel(day.vol)} ${dlabel(day)} · 일자별로 보기</button></div>` + end;
+    if (T) end = `<div class="datelink"><button data-go="#/read/${day.id}">일자별로 읽기</button></div>` + end;
     const li = h.lastIndexOf('<p class="v"'); // 마지막 구절과 읽기 완료를 같은 쪽에
     const [first, rest] = end.split('<!--DEEP-->'); // 읽기 완료 → 더 깊고 넓게 읽기 → 목차·다음 날
     h = li >= 0 ? h.slice(0, li) + '<div class="keep">' + h.slice(li) + first + '</div>' + deepH + rest : h + first + deepH + rest;
@@ -866,6 +871,8 @@ class Pager {
 }
 
 /* ---------- 읽기 화면 ---------- */
+// 위쪽 날짜·주제 양옆의 작은 ‹ › (0.9.34)
+const harr = (day, d, topic) => `<button class="rar ${d < 0 ? 'l' : 'r'}" data-hstep="${d}" ${stepDay(day, d, !!topic) ? '' : 'disabled'} aria-label="${d < 0 ? '이전' : '다음'}">${d < 0 ? '‹' : '›'}</button>`;
 let RD_RUN = null;
 async function vRead(id, at, fromMemo, deepX, topic) {
   if (RETURN_AT && RETURN_AT.day === id && !at) at = RETURN_AT.at; RETURN_AT = null;
@@ -880,13 +887,14 @@ async function vRead(id, at, fromMemo, deepX, topic) {
   const sl = SLIDE; SLIDE = '';
   $('#app').innerHTML = `<div class="reader ${mode === 'scroll' ? 'scrollmode' : ''} ${sl ? 'sl-' + sl : ''}" id="rd">
     <div class="rhead ${topic ? 'tm' : ''} ${fromMemo ? 'frommemo' : ''}" id="rhd"><div class="rh1"><span class="rhl"><button class="rhome" data-go="#/" aria-label="홈">${icon('home')}</button><button class="rchip" data-rhome="${topic ? 'topic' : 'date'}"><span class="vn">${vlabel(day.vol)}</span>${topic ? '주제별 읽기' : '일자별 읽기'}</button></span><button class="rsr" data-go="#/find" aria-label="찾기">${icon('search')}</button></div>
-      ${topic ? '' : `<div class="rdate">${dlabel(day)}</div>`}<div class="rtp">${brkT(day.t, tpT)}</div><div class="cln"></div><div class="rsb">${brkT(day.s, sbT)}</div></div>
+      ${topic ? '' : `<div class="rdate">${harr(day, -1, 0)}<span>${dlabel(day)}</span>${harr(day, 1, 0)}</div>`}<div class="rtp">${topic ? harr(day, -1, 1) : ''}${brkT(day.t, tpT)}${topic ? harr(day, 1, 1) : ''}</div><div class="cln"></div><div class="rsb">${brkT(day.s, sbT)}</div></div>
     ${fromMemo ? memoBand(fromMemo, id, at, deepX) : ''}
     <div class="pages" id="pg"><div class="flow" id="fl">${dayHTML(day, { noDeep: !!fromMemo && deepX == null, topic, noHead: true })}</div></div>
     <div class="pnum" id="pn"></div></div>`;
   const box = $('#pg'), fl = $('#fl'), rhd = $('#rhd'), mb = $('#mband');
   const placeTop = () => { const h = rhd.offsetHeight; document.documentElement.style.setProperty('--rhh', h + 'px'); if (mb) mb.style.top = h + 'px'; box.style.top = (h + (mb ? mb.offsetHeight : 0) + 14) + 'px'; };
   placeTop();
+  rhd.addEventListener('click', e => { const b = e.target.closest('[data-hstep]'); if (!b || b.disabled) return; e.stopPropagation(); const x = stepDay(day, +b.dataset.hstep, !!topic); if (!x) return; SLIDE = +b.dataset.hstep > 0 ? 'next' : 'prev'; go(`#/read/${x.id}${topic ? '?t=1' : ''}`, true); });
   if ($('.rchip', rhd)) $('.rchip', rhd).onclick = e => { e.stopPropagation(); ST.set.home = e.currentTarget.dataset.rhome; save(); go('#/'); };
   const T = topic ? '&t=1' : '', T1 = topic ? '?t=1' : '';
   // 최근 읽은 곳: 일자별·주제별에서 읽으면 그쪽만, 메모·검색·되새김 등 다른 경로에서 열면 쪽을 넘기거나 5초 이상 머물렀을 때 둘 다
@@ -959,8 +967,9 @@ function readPanel(day, topic, memo) {
 function bindFlow(fl, day, rerender) {
   fl.addEventListener('click', e => {
     const r = e.target.closest('[data-read]');
-    if (r) { const on = !isRead(r.dataset.read); setRead(r.dataset.read, on); r.classList.toggle('on', on); r.innerHTML = `<span class="cb"></span><span>${dlabel(day)} 읽기 완료</span>`; r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop'); return; }
+    if (r) { const on = !isRead(r.dataset.read); setRead(r.dataset.read, on); r.classList.toggle('on', on); r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop'); return; }
     const nd = e.target.closest('[data-nextday]'); if (nd) { SLIDE = 'next'; go(`#/read/${nd.dataset.nextday}${fl._t || ''}`, true); return; }
+    const pd = e.target.closest('[data-prevday]'); if (pd) { SLIDE = 'prev'; go(`#/read/${pd.dataset.prevday}${fl._t || ''}`, true); return; }
     const mm = e.target.closest('.mm');
     if (mm) {
       e.stopPropagation(); const p = mm.closest('p.v'), ids = (D.memoMark && D.memoMark[p.dataset.pid + ':' + p.dataset.v]) || D.memoAt[day.id + ':' + p.dataset.v] || [];
@@ -2732,7 +2741,7 @@ function vHelp() {
     <button class="btn" data-go="#/tour">처음 안내 다시 보기 ›</button>
     ${tier('① 읽기')}
     ${sec('첫 화면', '앱을 열면 [오늘의 말씀]이 켜져 있습니다. [일자별]과 [주제별]을 누르면 각각 최근 읽은 곳의 말씀이 뜨고(메모 · 찾기 · 되새김에서 연 구절도 쪽을 넘기거나 5초 이상 읽으면 두 곳 모두에 기록됩니다), 켜진 단추 안의 “☰ 목차”로 그 목차를 엽니다. 카드 아래 “펼쳐 읽기 ›”를 누르면 책 속에서 이어 읽습니다. 아래 메뉴는 늘 보이고, 그 위 가운데 화살표를 누르거나 위로 밀면 권별 진도가 올라옵니다. 읽기 · 구절 메뉴 · 메모 쓰기 · 메모 읽기 · 되새김 · AI 활용을 처음 쓸 때는 화면 위쪽에 짧은 첫 안내 상자(①~⑥)가 뜹니다. “확인”을 누르면 다음에 앱을 열 때 한 번 더 보이고, “다시 보지 않기”를 누르면 더 뜨지 않습니다. 다시 보려면 사용법 및 설정 › 앱 시작 및 읽기 설정의 “안내 다시 보기”를 누릅니다.', '<div class="hrow"><span class="pastef">일자별</span><span class="pastef">주제별</span></div><div class="hrow"><span class="pastef on" style="flex:1;text-align:center">오늘의 말씀</span></div>')}
-    ${sec('쪽 넘기기 · 다음 날', '화면 오른쪽 끝을 누르거나 왼쪽으로 밀면 다음 쪽, 왼쪽 끝을 누르거나 오른쪽으로 밀면 앞쪽입니다. 마지막 쪽에서 한 번 더 넘기면 다음 날로 갑니다. 주제별로 읽을 때는 같은 단원의 다음 말씀으로 가고, 날짜는 말씀 끝 오른쪽 아래에 작게 보입니다. 그날 끝에 “읽기 완료” 단추가 있습니다.', FIG.read)}
+    ${sec('쪽 넘기기 · 다음 날', '화면 오른쪽 끝을 누르거나 왼쪽으로 밀면 다음 쪽, 왼쪽 끝을 누르거나 오른쪽으로 밀면 앞쪽입니다. 마지막 쪽에서 한 번 더 넘기면 다음 날로 갑니다. 그날 끝의 “‹ 이전 날 · 다음 날 ›” 단추나 위쪽 날짜 양옆의 ‹ ›로도 앞뒤 날로 갈 수 있고, 권의 처음과 끝에서는 앞 권·다음 권으로 이어집니다. 주제별로 읽을 때는 “이전 말씀 · 다음 말씀”과 위쪽 주제 양옆의 ‹ ›로 같은 차례의 앞뒤 말씀으로 가고, 말씀 끝 오른쪽 아래 “일자별로 읽기”를 누르면 그날을 일자별로 봅니다. 그날 끝에 “읽기 완료” 단추가 있습니다.', FIG.read)}
     ${sec('읽기 메뉴 (화면 가운데)', `책 속에서 화면 가운데를 짧게 톡 누르면 메뉴가 뜹니다. 읽는 방식 · 글자 크기 · 글꼴 · 간격 · 배경색 아이콘 가운데 하나를 누르면 그 설정만 펼쳐집니다. 목차는 그날 본문 끝(읽기 완료 아래)에 있습니다. 날짜·메뉴 같은 화면 글씨는 사용법 및 설정 › 읽기·표시 설정의 “화면 글자 크기”에서 바꿉니다.`, '<div class="hrow"><span class="pastef">읽는 방식</span><span class="pastef on">가가</span><span class="pastef">글꼴</span><span class="pastef">간격</span><span class="pastef">배경색</span></div><div class="hrow"><span class="pastef">가 −</span><b>20</b><span class="pastef">가 +</span></div>')}
     ${sec('뒤로 가기 · 아래 메뉴', `왼쪽 위 ${ic('back')}와 휴대폰 뒤로 가기는 바로 앞 화면으로 돌아갑니다. 첫 화면에서는 두 번 눌러야 앱이 닫힙니다. 아래 메뉴는 어느 화면에서나 ${ic('home')} 홈 · ${ic('memos')} 메모 · ${ic('bmk')} 되새김 · ${ic('search')} 찾기 · ${ic('gearbook')} 사용법 및 설정, 다섯 칸이 같은 자리에 있고, 지금 있는 화면의 아이콘은 진하게 보입니다. 정렬은 메모·되새김 화면 오른쪽 위 ${ic('sort')} 아이콘입니다. 책 속과 메모 화면에는 아래 메뉴가 없습니다. 책 속에서는 맨 위 [제n권 일자별 읽기]나 [제n권 주제별 읽기]를 누르면 그 홈으로, 집 아이콘을 누르면 홈으로 갑니다.`)}
     ${tier('② 표시 · 메모')}

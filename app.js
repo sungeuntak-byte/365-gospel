@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.34';
+const VERSION = '0.9.35';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -779,12 +779,11 @@ function dayHTML(day, opts = {}) {
   if (!opts.noDeep && !opts.noEnd) { const dup = UX_DUP[day.id] || []; deepH += `<div class="uxadd">${dup.length ? `<div class="uxdup">내가 넣은 구절 중 앱에 이미 들어 있는 것: ${dup.map(u => `<button data-uxed="${day.id}|${u.u}">${esc(u.short)}</button>`).join(' ')}</div>` : ''}<button data-uxadd="${day.id}">＋ 더 깊고 넓게 읽기에 구절 추가</button></div>`; }
   if (!opts.noEnd) {
     const nxt = stepDay(day, 1, T), prv = stepDay(day, -1, T);
-    const sLab = (x, d) => T ? (d < 0 ? '이전 말씀' : '다음 말씀') : x ? (x.vol !== day.vol ? vlabel(x.vol) + ' ' : '') + dlabel(x) : (d < 0 ? '이전 날' : '다음 날');
+    const sLab = (x, d) => T ? (d < 0 ? '이전 말씀' : '다음 말씀') : x ? dlabel(x) : (d < 0 ? '이전 날' : '다음 날');
     const sDays = sb.days, lastOfSub = sDays[sDays.length - 1] === day.id;
     const lastOfTp = lastOfSub && tp.subs[tp.subs.length - 1].id === sb.id;
     let end = `<div class="dayend"><div class="rdline"><button class="readbtn ${isRead(day.id) ? 'on' : ''}" data-read="${day.id}"><span class="cb"></span><span>${T ? '' : dlabel(day) + ' '}읽기 완료</span></button></div><div class="rdhint">누르면 표시 · 다시 누르면 취소</div></div><!--DEEP--><div class="dayend rest">
-      <div class="toclinks"><button data-go="#/toc/date?v=${day.vol}">일자별 목차</button><span>|</span><button data-go="#/toc/topic?v=${day.vol}">주제별 목차</button></div>
-      <div class="stepbtns"><button class="prevbtn" ${prv ? `data-prevday="${prv.id}"` : 'disabled'}>‹ ${sLab(prv, -1)}</button><button class="nextbtn" ${nxt ? `data-nextday="${nxt.id}"` : 'disabled'}>${sLab(nxt, 1)} ›</button></div>`;
+      <div class="toclinks navgrid"><button data-go="#/toc/date?v=${day.vol}">일자별 목차</button><span>|</span><button data-go="#/toc/topic?v=${day.vol}">주제별 목차</button><button class="prevbtn" ${prv ? `data-prevday="${prv.id}"` : 'disabled'}>‹ ${sLab(prv, -1)}</button><i></i><button class="nextbtn" ${nxt ? `data-nextday="${nxt.id}"` : 'disabled'}>${sLab(nxt, 1)} ›</button></div>`;
     if (lastOfSub) end += `<div class="unitend"><div class="ut">「${esc(sb.title)}」</div><div class="line">단원 끝</div></div>`;
     if (lastOfTp) end += `<div class="topicend"><div class="tt">「${esc(tp.title)}」</div><div class="line">주제 끝</div></div>`;
     end += '</div>';

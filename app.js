@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.35';
+const VERSION = '0.9.36';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -201,7 +201,7 @@ async function boot() {
     if (ST.set.setupDone && ST.seenVer !== VERSION) { const n = Object.values(D.extra).reduce((a, x) => a + x.length, 0); if (ST.seenVer && n) setTimeout(() => toast(`새로 더해진 말씀이 있습니다 · 더 깊고 넓게 읽기 ${n}곳`, 4200), 1500); ST.seenVer = VERSION; save(); }
     if ('serviceWorker' in navigator && location.protocol === 'https:') { // 새 버전을 받으면 그 자리에서 한 번 새로 고침
       const had = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; try { if (sessionStorage.getItem('m365-upd')) return; sessionStorage.setItem('m365-upd', '1'); } catch (e) { return; } location.reload(); });
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; try { const t = +sessionStorage.getItem('m365-updt') || 0; if (Date.now() - t < 15000) return; sessionStorage.setItem('m365-updt', Date.now()); sessionStorage.setItem('m365-upd', '1'); } catch (e) { return; } location.reload(); }); // 버전마다 한 번씩 새로 고침 (같은 창에서도, 0.9.36)
       navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
     }
   } catch (e) {

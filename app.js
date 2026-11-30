@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.39';
+const VERSION = '0.9.40';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1805,7 +1805,11 @@ function stripOldQuote(root, anchors, ref) { // 0.9.37까지: 구절을 골라 �
     const refs = [ref].concat((anchors || []).map(a => a.ref)).filter(Boolean);
     const sameRef = tag && !/개역한글/.test(tag) && refs.some(r => tag.startsWith(r));
     const body = first.textContent.replace(tag, '').replace(/[\s\u00a0\u200b“”"]/g, '');
-    if (sameRef || !body) { let nx = first.nextElementSibling; first.remove(); while (nx && nx.tagName === 'P' && !nx.textContent.replace(/[\s\u00a0\u200b]/g, '') && !nx.querySelector('img')) { const n2 = nx.nextElementSibling; nx.remove(); nx = n2; } }
+    if (!sm && body) { // 인용 표시(구절 위치)가 없어진 상자에 다른 글이 들어간 경우: 상자만 풀고 글은 살림
+      const out = []; let run = null;
+      [...first.childNodes].forEach(n => { if (n.nodeType === 1 && /^(P|H[1-6]|UL|OL|DIV|BLOCKQUOTE|TABLE|HR)$/.test(n.tagName)) { run = null; out.push(n); } else if (!(n.nodeType === 1 && n.tagName === 'BR' && !run)) { if (!run) { run = document.createElement('p'); out.push(run); } run.appendChild(n); } });
+      first.replaceWith(...out.filter(n => n.tagName !== 'P' || n.textContent.trim() || n.querySelector('img')));
+    } else if (sameRef || !body) { let nx = first.nextElementSibling; first.remove(); while (nx && nx.tagName === 'P' && !nx.textContent.replace(/[\s\u00a0\u200b]/g, '') && !nx.querySelector('img')) { const n2 = nx.nextElementSibling; nx.remove(); nx = n2; } }
   }
   dropEmptyQuotes(root);
 }

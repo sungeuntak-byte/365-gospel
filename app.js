@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.38';
+const VERSION = '0.9.39';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1795,6 +1795,20 @@ function versePicker(L0, text, done, opts = {}) {
 }
 
 /* ---------- 메모 쓰기·고치기 ---------- */
+function dropEmptyQuotes(root) { // 글자를 다 지워 빈 인용 상자만 남은 것은 빼기
+  $$('blockquote', root).forEach(q => { if (!q.textContent.replace(/[\s\u00a0\u200b]/g, '') && !q.querySelector('img,table,hr')) q.remove(); });
+}
+function stripOldQuote(root, anchors, ref) { // 0.9.37까지: 구절을 골라 쓴 메모는 본문 맨 위에 그 구절 인용이 들어갔음 → 대표 구절 상자와 겹치므로 빼기
+  const first = root.firstElementChild;
+  if (first && first.matches('blockquote.vquote')) {
+    const sm = first.querySelector('small'), tag = sm ? sm.textContent.trim() : '';
+    const refs = [ref].concat((anchors || []).map(a => a.ref)).filter(Boolean);
+    const sameRef = tag && !/개역한글/.test(tag) && refs.some(r => tag.startsWith(r));
+    const body = first.textContent.replace(tag, '').replace(/[\s\u00a0\u200b“”"]/g, '');
+    if (sameRef || !body) { let nx = first.nextElementSibling; first.remove(); while (nx && nx.tagName === 'P' && !nx.textContent.replace(/[\s\u00a0\u200b]/g, '') && !nx.querySelector('img')) { const n2 = nx.nextElementSibling; nx.remove(); nx = n2; } }
+  }
+  dropEmptyQuotes(root);
+}
 let KB_H0 = 0; // 쓰기 화면: 키보드가 올라오면(화면 높이가 줄면) 대표 구절 상자를 두 줄로
 function kbUp() { if (!KB_H0 || Math.abs(innerWidth - (kbUp.w || 0)) > 40) { KB_H0 = innerHeight; kbUp.w = innerWidth; } KB_H0 = Math.max(KB_H0, innerHeight); const b = $('.body.edit'); if (b) { const up = innerHeight < KB_H0 * 0.8; b.classList.toggle('kbup', up); if (!up) { const r = $('#erep'); if (r) r.classList.remove('full'); } } }
 window.addEventListener('resize', kbUp);
@@ -1844,6 +1858,7 @@ async function vEdit(id, at) {
   const origSaveUM = saveUM;
   catPickerTemp = sel => { cats = sel; drawCats(); };
   const eb = $('#eb');
+  if (!isNew) stripOldQuote(eb, anchors, ref); // 예전 방식으로 본문 맨 위에 들어간 대표 구절 인용·빈 인용 상자 빼기
   // 입력 상태: 켜져 있으면 본문을 누를 때 키보드가 뜸 / 끄면 키보드 없이 고르고 서식만
   let typing = true, keepR = null;
   const kb = on => { typing = on; eb.setAttribute('inputmode', on ? 'text' : 'none'); const k = $('#ekbd'); k.classList.toggle('on', on); k.innerHTML = `${icon('kbd')}<span>${on ? '입력 중' : '입력 끔'}</span>`; k.setAttribute('aria-label', on ? '입력 끄기 (키보드 닫기)' : '입력 켜기'); };
@@ -1960,6 +1975,7 @@ async function vEdit(id, at) {
   $('#es').onclick = async () => {
     if (PV) setPreview(false);
     smartText(eb, true);
+    dropEmptyQuotes(eb);
     const html = dropEmptyFolds(cleanHTML(eb.innerHTML)).trim();
     const title = smartQ($('#et').value.trim()) || (eb.innerText.trim().split('\n').find(x => x.trim() && !x.includes('(개역개정)')) || '').slice(0, 40);
     if (!html && !title) { toast('빈 메모는 저장하지 않습니다'); return; }

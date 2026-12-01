@@ -1477,3 +1477,6 @@ b.rhl,.erep b.rhl,.repbox b.rhl{display:inline!important;font-weight:700;color:v
 .tidyb{display:flex;flex-direction:column;gap:6px;min-width:190px}
 .tidyb button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;text-align:left}
 .tidyb button.on{border-color:#58ae7a;color:#2e7d4f}
+
+/* 0.9.42 · 제목 3(h4): 먹색 굵게·본문 크기 → 제목 2(갈색)·본문(명조)과 구분 */
+.memo .mbody h4,.memo .mbody h3.fold[data-lv="h4"]{color:#3d4552;font-size:1em;font-weight:700}

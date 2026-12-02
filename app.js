@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.44';
+const VERSION = '0.9.45';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2241,12 +2241,14 @@ const curly = s => s.replace(/(^|[\s(\[{>])"/g, '$1“').replace(/"/g, '”').re
 function inlineMD(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*(?![\s*])([^*]*?[^\s*])\*(?![*\w])/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 const LIST_RE = /^\s*([-*•]|\d{1,3}[.)])\s+(?!\d{1,2}[.)]\s)/; // 「2026. 11. 26.」 같은 날짜는 목록이 아님
 function mdToHTML(md) {
+  const hl = [...new Set((String(md).match(/^#{1,6}(?=\s)/gm) || []).map(x => x.length))].sort((a, b) => a - b), HL = hl.length >= 3 ? [2, 3, 4] : hl.length === 2 ? [3, 4] : [3];
+  const mdLv = k => HL[Math.min(Math.max(hl.indexOf(k), 0), HL.length - 1)]; // # 개수가 나온 단계 순서대로 (### 하나뿐이면 제목 2) — 서식 정리와 같게
   const L = md.replace(/\r/g, '').split('\n'); let h = '', i = 0;
   while (i < L.length) {
     let l = L[i];
     if (!l.trim()) { i++; continue; }
     let m;
-    if ((m = l.match(/^(#{1,6})\s+(.*)/))) { const n = Math.min(4, m[1].length + 1); h += `<h${n}>${inlineMD(curly(m[2]))}</h${n}>`; i++; continue; }
+    if ((m = l.match(/^(#{1,6})\s+(.*)/))) { const n = mdLv(m[1].length); h += `<h${n}>${inlineMD(curly(m[2]))}</h${n}>`; i++; continue; }
     if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { h += '<hr>'; i++; continue; }
     if (/^\s*\|.*\|\s*$/.test(l)) {
       const rows = []; while (i < L.length && /^\s*\|.*\|\s*$/.test(L[i])) { rows.push(L[i]); i++; }
@@ -2285,9 +2287,22 @@ function markFolds(parts, which) { // which: sum | det | all
 }
 // 빈 줄 정리: 빈 문단·줄바꿈 두 번을 없애고, 「1. 소제목」처럼 번호로 시작하는 짧은 한 줄은 소제목(제목 2)으로
 // 남은 마크다운 기호 바꾸기: 줄 맨 앞 #·##·### → 제목(나온 단계 순서대로), **글자** → 진하게 (붙여 넣을 때 늘 / 서식 정리 때)
+const LOOSE_BLK = /^(P|DIV|H[1-6]|UL|OL|LI|BLOCKQUOTE|TABLE|HR|FIGURE|PRE|SECTION|ARTICLE)$/;
+function wrapLoose(root) { // 문단 틀 없이 떠 있는 글줄(맨글자·굵게 등)을 문단으로 감싸기
+  [root, ...$$('div,section,article', root)].forEach(c => {
+    if (c !== root && (c.closest('table') || c.classList.contains('fbox') || ![...c.children].some(n => LOOSE_BLK.test(n.tagName)))) return;
+    let run = [];
+    const flush = () => { const keep = run.filter(n => !(n.nodeType === 3 && !n.textContent.trim()) && n.nodeName !== 'BR'); if (keep.length && keep.some(n => (n.textContent || '').trim() || n.nodeName === 'IMG')) { const p = document.createElement('p'); run[0].before(p); run.forEach(n => n.nodeName === 'BR' && (n === run[0] || n === run[run.length - 1]) ? n.remove() : p.appendChild(n)); } run = []; };
+    [...c.childNodes].forEach(n => { if (n.nodeType === 1 && LOOSE_BLK.test(n.tagName)) flush(); else if (n.nodeType === 3 || n.nodeType === 1) run.push(n); });
+    flush();
+  });
+}
 function fixMD(html) {
   if (!/#|\*\*/.test(html)) return html;
-  const d = document.createElement('div'); d.innerHTML = html;
+  const d = document.createElement('div'); d.innerHTML = html; fixMDNode(d); return d.innerHTML;
+}
+function fixMDNode(d) {
+  wrapLoose(d);
   const tx = h => { const e = document.createElement('div'); e.innerHTML = h; return e.textContent; };
   $$('p,div', d).forEach(p => { // 줄바꿈으로 이어진 문단 속 # 줄은 따로 나누기
     if (p.closest('table') || !p.querySelector('br') || p.querySelector('p,div,ul,ol,table,h1,h2,h3,h4') || !/(^|<br\s*\/?>)\s*#{1,6}\s/i.test(p.innerHTML)) return;
@@ -2306,10 +2321,9 @@ function fixMD(html) {
     if (e.querySelector('p,div,ul,ol,table,li') || !e.innerHTML.includes('**')) return;
     e.innerHTML = e.innerHTML.replace(/\*\*(?!\s)([^*<>]+?)(?<!\s)\*\*/g, '<b>$1</b>');
   });
-  return d.innerHTML;
 }
 function tidyHTML(html) {
-  const d = document.createElement('div'); d.innerHTML = fixMD(html);
+  const d = document.createElement('div'); d.innerHTML = fixMD(html); wrapLoose(d);
   const keep = el => el.classList.contains('fbox') || el.classList.contains('fbody') || el.closest('table');
   $$('p,div', d).forEach(el => { // 문단 안의 <br><br> → 문단 나누기
     if (keep(el) || !/<br\s*\/?>(?:\s|&nbsp;)*<br/i.test(el.innerHTML) || el.querySelector('p,div,ul,ol,table,blockquote,h1,h2,h3,h4')) return;
@@ -2365,6 +2379,7 @@ function handlePaste(cd, eb) {
       const r = document.createRange(); r.selectNodeContents(eb); r.collapse(false); sel.removeAllRanges(); sel.addRange(r);
     }
     document.execCommand('insertHTML', false, h);
+    if (/(^|>|\n)\s*#{1,6}\s|\*\*\S/.test(eb.innerHTML)) fixMDNode(eb); // 커서 줄에 이어 붙은 첫 줄 등 남은 ###·** 표시도
     if (ED_REFS) { const d = document.createElement('div'); d.innerHTML = h; setTimeout(() => ED_REFS && ED_REFS(vFindRefs(d.innerText || d.textContent || '')), 120); }
   };
   const parts = splitAnswer(html);

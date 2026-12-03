@@ -1490,3 +1490,6 @@ b.rhl,.erep b.rhl,.repbox b.rhl{display:inline!important;font-weight:700;color:v
 .uipop .srow.lvrow.lv-p,.uipop .srow.lvrow.lv-p.on{font-family:var(--serif);font-weight:400;color:var(--ink)}
 .uipop .srow.lvrow.lv-b2,.uipop .srow.lvrow.lv-b2.on{font-family:var(--serif);font-weight:400;color:var(--ink);font-size:.86em}
 .uipop .srow.lvrow.on{background:var(--sand-bg)}
+/* 0.9.47 · 글 칸이 아주 좁을 때 대표 구절 상자는 한 줄 */
+.body.edit.etiny .erep:not(.full) .rt{-webkit-line-clamp:1}
+.body.edit.etiny .erep:not(.full){padding:4px 10px}

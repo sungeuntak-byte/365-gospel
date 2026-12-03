@@ -1480,3 +1480,13 @@ b.rhl,.erep b.rhl,.repbox b.rhl{display:inline!important;font-weight:700;color:v
 
 /* 0.9.42 · 제목 3(h4): 먹색 굵게·본문 크기 → 제목 2(갈색)·본문(명조)과 구분 */
 .memo .mbody h4,.memo .mbody h3.fold[data-lv="h4"]{color:#3d4552;font-size:1em;font-weight:700}
+
+/* 0.9.46 · 이어서 선택하기 단추 */
+.contsel{position:fixed;right:12px;z-index:60;border:1px solid #c9a97e;background:#fffaf2;color:var(--v1);font:inherit;font-size:14px;font-weight:700;border-radius:18px;padding:7px 14px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+/* 0.9.46 · 단계 선택 창: 줄마다 실제 메모 모양 그대로, 지금 단계는 ✓와 연한 바탕으로만 */
+.uipop .srow.lvrow,.uipop .srow.lvrow.on{font-family:var(--sans);font-weight:700}
+.uipop .srow.lvrow.lv-h2,.uipop .srow.lvrow.lv-h2.on,.uipop .srow.lvrow.lv-h3,.uipop .srow.lvrow.lv-h3.on{color:var(--v1)}
+.uipop .srow.lvrow.lv-h4,.uipop .srow.lvrow.lv-h4.on{color:#3d4552;font-size:1em}
+.uipop .srow.lvrow.lv-p,.uipop .srow.lvrow.lv-p.on{font-family:var(--serif);font-weight:400;color:var(--ink)}
+.uipop .srow.lvrow.lv-b2,.uipop .srow.lvrow.lv-b2.on{font-family:var(--serif);font-weight:400;color:var(--ink);font-size:.86em}
+.uipop .srow.lvrow.on{background:var(--sand-bg)}

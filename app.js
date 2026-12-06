@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.47';
+const VERSION = '0.9.48';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1480,16 +1480,16 @@ const relHref = (i, mid) => i.x ? `#/read/${i.day}?x=${i.k}&m=${mid}` : i.inX ? 
 // 앱에 없는 구절(외부 참조): 권·장·절만 보관하고 링크는 걸지 않음. 누르면 [복사] · [구글에서 보기]
 function extItem(e) { const b = KBOOKS.find(x => x.code === e.code) || { abbr: e.code, name: e.code }; return { ext: true, e, p: { code: e.code, abbr: b.abbr, name: b.name, ch: e.ch }, a: e.a, b: e.b }; }
 const extFull = i => `${i.p.name} ${i.p.ch}:${i.a}${i.b !== i.a ? '~' + i.b : ''}`;
-const extAttr = i => `data-ext="${esc(i.p.code + ':' + i.p.ch + ':' + i.a + ':' + i.b)}"`;
+const extAttr = i => `data-xref="${esc(i.p.code + ':' + i.p.ch + ':' + i.a + ':' + i.b)}"`;
 function extPop(btn) {
-  const [code, ch, a, b] = btn.dataset.ext.split(':'), i = extItem({ code, ch: +ch, a: +a, b: +b }), full = extFull(i);
+  const [code, ch, a, b] = btn.dataset.xref.split(':'), i = extItem({ code, ch: +ch, a: +a, b: +b }), full = extFull(i);
   const q = `${i.p.name} ${i.p.ch}:${i.a}${i.b !== i.a ? '-' + i.b : ''} 개역개정 4판`;
   edPop(btn, `<div class="lab">${esc(full)}</div><div class="extbtns"><button data-ex="copy" aria-label="구절 위치 복사">${icon('copy')}</button><button data-ex="web" aria-label="구글에서 보기">${icon('websearch')}</button></div>`, p => {
     $('[data-ex="copy"]', p).onclick = () => { closeOverlay(); copy(full); toast('복사했습니다'); };
     $('[data-ex="web"]', p).onclick = () => { closeOverlay(); openExt('https://www.google.com/search?q=' + encodeURIComponent(q)); };
   });
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-ext]'); if (b) { e.preventDefault(); e.stopPropagation(); extPop(b); } }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-xref]'); if (b) { e.preventDefault(); e.stopPropagation(); extPop(b); } }, true);
 let REL_OPEN = false; // 관련 구절 펼침 (메모 보기)
 function relChip(i, mid) { return i.ext ? `<button class="extchip" ${extAttr(i)}>${esc(relLabel(i))}</button>` : `<button class="${i.x ? 'xchip' : ''}" data-go="${relHref(i, mid)}">${esc(relLabel(i))}</button>`; }
 function repVerseHTML(m, pid, v) { // 구절을 일부만 드래그해 쓴 메모: 고른 부분만 진하게
@@ -2511,7 +2511,7 @@ function memoPager(startPg = 0) { // 쪽 넘기기: 잘리는 줄은 다음 쪽 
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) return go(page + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
     if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx) * 1.3) return go(page + (dy < 0 ? 1 : -1), dy < 0 ? 1 : -1);
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 350) {
-      if (e.target.closest('a,input,.seg,.tag,.fall,.relbox button,#rmore,.mhbox button,[data-ext]')) return;
+      if (e.target.closest('a,input,.seg,.tag,.fall,.relbox button,#rmore,.mhbox button,[data-ext],[data-xref]')) return;
       const x = e.clientX / innerWidth; if (x < .2) { eat = Date.now(); go(page - 1, -1); } else if (x > .8) { eat = Date.now(); go(page + 1, 1); }
     }
   };

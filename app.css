@@ -1493,3 +1493,6 @@ b.rhl,.erep b.rhl,.repbox b.rhl{display:inline!important;font-weight:700;color:v
 /* 0.9.47 · 글 칸이 아주 좁을 때 대표 구절 상자는 한 줄 */
 .body.edit.etiny .erep:not(.full) .rt{-webkit-line-clamp:1}
 .body.edit.etiny .erep:not(.full){padding:4px 10px}
+
+/* 0.9.49 · 인용 글자는 본문과 같은 크기 */
+.memo .mbody blockquote:not(.vquote){font-size:1em}

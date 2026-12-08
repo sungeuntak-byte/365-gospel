@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.48';
+const VERSION = '0.9.49';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2332,11 +2332,12 @@ function wrapLoose(root) { // 문단 틀 없이 떠 있는 글줄(맨글자·굵
   });
 }
 function fixMD(html) {
-  if (!/#|\*\*/.test(html)) return html;
+  if (!/#|\*\*|\\/.test(html)) return html;
   const d = document.createElement('div'); d.innerHTML = html; fixMDNode(d); return d.innerHTML;
 }
 function fixMDNode(d) {
   wrapLoose(d);
+  { const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.nodeValue.includes('\\')) n.nodeValue = n.nodeValue.replace(/\\([.*#\-()\[\]_>+!`~|{}])/g, '$1'); } // 마크다운 기호 막이 「\」 지우기: 1\. → 1.
   const tx = h => { const e = document.createElement('div'); e.innerHTML = h; return e.textContent; };
   $$('p,div', d).forEach(p => { // 줄바꿈으로 이어진 문단 속 # 줄은 따로 나누기
     if (p.closest('table') || !p.querySelector('br') || p.querySelector('p,div,ul,ol,table,h1,h2,h3,h4') || !/(^|<br\s*\/?>)\s*#{1,6}\s/i.test(p.innerHTML)) return;
@@ -2376,8 +2377,16 @@ function tidyHTML(html) {
     const nx = ol.nextElementSibling, pv = ol.previousElementSibling; if ((nx && nx.tagName === 'OL') || (pv && pv.tagName === 'OL')) return; // 진짜 번호 목록은 그대로
     const p = document.createElement('p'); p.innerHTML = `${ol.getAttribute('start') || '1'}. ${ol.children[0].innerHTML}`; ol.replaceWith(p);
   });
-  const MK = [['roman', /^\s*(?:[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]|(?:I|II|III|IV|V|VI|VII|VIII|IX|X)\.)[.)]?\s+\S/], ['pnum', /^\s*\(\d{1,2}\)\s*\S/], ['num)', /^\s*\d{1,2}\)\s+\S/], ['num.', /^\s*\d{1,2}\.\s+\S/], ['circ', /^\s*[①-⑳]\s*\S/], ['kor', /^\s*[가나다라마바사아자차카타파하]\.\s+\S/], ['bul', /^\s*[-•·●▪◦※]\s+\S/]];
+  const MK = [['roman', /^\s*(?:[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]|(?:I|II|III|IV|V|VI|VII|VIII|IX|X)\.)[.)]?\s+\S/], ['pnum', /^\s*\(\d{1,2}\)\s*\S/], ['num)', /^\s*\d{1,2}\)\s+\S/], ['num.', /^\s*\d{1,2}\.\s+\S/], ['circ', /^\s*[①-⑳]\s*\S/], ['kor', /^\s*[가나다라마바사아자차카타파하]\.\s+\S/], ['bul', /^\s*[-•·●▪◦※*]\s+\S/]];
   const mk = el => { if (el.tagName !== 'P' || (el.className && el.className !== 'li')) return null; const t = el.textContent; const m = MK.find(([, re]) => re.test(t)); return m ? m[0] : null; };
+  $$('blockquote:not(.vquote)', d).forEach(q => { // 목록 모양을 내려고 인용으로 감싼 줄들(모두 기호·번호로 시작) → 인용을 풀고 목록으로
+    if (keep(q) || q.querySelector('table,img,ul,ol,blockquote')) return;
+    const kids = [...q.children].filter(n => n.tagName === 'P');
+    const lines = (kids.length && kids.length === q.children.length && !kids.some(k => k.querySelector('br')) ? kids.map(k => k.innerHTML) : q.innerHTML.replace(/<\/?p[^>]*>/gi, '<br>').split(/<br\s*\/?>/i)).map(x => x.trim()).filter(x => x.replace(/<[^>]+>|&nbsp;/g, '').trim());
+    const tx = h => { const e = document.createElement('div'); e.innerHTML = h; return e.textContent; };
+    if (lines.length < 2 || !lines.every(l => MK.some(([, re]) => re.test(tx(l))))) return;
+    q.replaceWith(...lines.map(l => { const p = document.createElement('p'); p.innerHTML = l; return p; }));
+  });
   $$('p', d).forEach(p => { // 한 문단 안에 번호·기호 줄이 줄바꿈으로 이어진 경우 → 줄마다 나누기
     if (keep(p) || !p.querySelector('br')) return;
     const lines = p.innerHTML.split(/<br\s*\/?>/i).map(x => x.trim()).filter(x => x.replace(/<[^>]+>|&nbsp;/g, '').trim());
@@ -2393,7 +2402,7 @@ function tidyHTML(html) {
     const nx = p.nextElementSibling, pv = p.previousElementSibling, t = p.textContent.replace(/\s+/g, ' ').trim();
     const run = (nx && mk(nx) === k) || (pv && mk(pv) === k); // 같은 번호 줄이 본문 없이 연달아 → 목록
     if (k !== 'bul' && !run && !p.querySelector('br') && t.length <= 60 && !sentence(t) && nx) { heads.push([p, k]); if (!order.includes(k)) order.push(k); }
-    else p.className = 'li';
+    else { p.className = 'li'; if (k === 'bul' && /^\s*\*\s/.test(p.textContent)) p.innerHTML = p.innerHTML.replace(/^(\s*(?:<[^>]+>\s*)*)\*(\s)/, '$1•$2'); } // 「* 」 목록 기호는 「• 」로
   });
   // 짧은 기호 줄(「· 인내」 같은 작은 제목 노릇) 아래 예시 줄은 한 단계 들여쓰기: 다음 기호 줄·제목·「▶」 줄 전까지
   ps.forEach(p => {

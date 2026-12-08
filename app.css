@@ -1496,3 +1496,7 @@ b.rhl,.erep b.rhl,.repbox b.rhl{display:inline!important;font-weight:700;color:v
 
 /* 0.9.49 · 인용 글자는 본문과 같은 크기 */
 .memo .mbody blockquote:not(.vquote){font-size:1em}
+
+/* 0.9.50 · 목록 기호를 본문 첫 줄 들여쓰기 자리(1em)에서 시작, 둘째 줄은 기호 뒤 글자에 맞춤 */
+.memo .mbody p.li{margin-left:1em}
+.memo .mbody p.li{padding-left:.8em;text-indent:-.8em}

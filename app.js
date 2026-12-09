@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.51';
+const VERSION = '0.9.52';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2163,9 +2163,9 @@ function setLevel(eb, v) {
   folds.forEach(h => { h.dataset.lv = v === 'b2' ? 'p' : v; });
   if (rest.length) {
     let after;
-    if (!folds.length) { document.execCommand('formatBlock', false, tag); after = selBlocks(eb); }
-    else after = rest.map(x => { if (x.tagName.toLowerCase() === tag) return x; const n = document.createElement(tag); for (const at of x.attributes) n.setAttribute(at.name, at.value); n.append(...x.childNodes); x.replaceWith(n); return n; });
-    after.forEach(x => { if (x.matches('h3.fold')) return; if (x.tagName === 'P') x.classList.toggle('b2', v === 'b2'); else x.classList.remove('b2'); if (x.hasAttribute('class') && !x.className) x.removeAttribute('class'); });
+    after = rest.map( // 휴대폰 「문단 바꾸기」(formatBlock)는 창이 닫히며 선택이 풀리면 안 먹으므로 앱이 직접 바꿈
+      x => { if (x.tagName.toLowerCase() === tag || x.tagName === 'LI') return x; const n = document.createElement(tag); for (const at of x.attributes) n.setAttribute(at.name, at.value); n.append(...x.childNodes); x.replaceWith(n); return n; });
+    after.forEach(x => { if (x.matches('h3.fold')) return; if (x.tagName === 'P') x.classList.toggle('b2', v === 'b2'); else { x.classList.remove('b2'); x.classList.remove('li'); } if (x.hasAttribute('class') && !x.className) x.removeAttribute('class'); });
   }
   eb.scrollTop = st; keepCaret(eb);
   toast((LEVELS.find(x => x[0] === v) || [, ''])[1].replace(/ \(.*/, '') + (bl.length > 1 ? ` · 문단 ${bl.length}개` : ''));
@@ -2377,8 +2377,13 @@ function tidyHTML(html) {
     const nx = ol.nextElementSibling, pv = ol.previousElementSibling; if ((nx && nx.tagName === 'OL') || (pv && pv.tagName === 'OL')) return; // 진짜 번호 목록은 그대로
     const p = document.createElement('p'); p.innerHTML = `${ol.getAttribute('start') || '1'}. ${ol.children[0].innerHTML}`; ol.replaceWith(p);
   });
-  const MK = [['roman', /^\s*(?:[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]|(?:I|II|III|IV|V|VI|VII|VIII|IX|X)\.)[.)]?\s+\S/], ['pnum', /^\s*\(\d{1,2}\)\s*\S/], ['num)', /^\s*\d{1,2}\)\s+\S/], ['num.', /^\s*\d{1,2}\.\s+\S/], ['circ', /^\s*[①-⑳]\s*\S/], ['kor', /^\s*[가나다라마바사아자차카타파하]\.\s+\S/], ['bul', /^\s*[-•·●▪◦※*]\s+\S/]];
+  const MK = [['roman', /^\s*(?:[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]|(?:I|II|III|IV|V|VI|VII|VIII|IX|X)\.)[.)]?\s+\S/], ['pnum', /^\s*\(\d{1,2}\)\s*\S/], ['num)', /^\s*\d{1,2}\)\s+\S/], ['num.', /^\s*\d{1,2}\.\s+\S/], ['circ', /^\s*[①-⑳]\s*\S/], ['kor', /^\s*[가나다라마바사아자차카타파하]\.\s+\S/], ['bul', /^\s*[-•·●▪◦*]\s+\S/]];
   const mk = el => { if (el.tagName !== 'P' || (el.className && el.className !== 'li')) return null; const t = el.textContent; const m = MK.find(([, re]) => re.test(t)); return m ? m[0] : null; };
+  $$('p', d).forEach(p => { // 「※ …」 줄은 목록·예시 묶음이 아님: 예전 정리로 붙은 내어쓰기와 아래 문단 들여쓰기 되돌리기
+    if (keep(p) || !/^\s*※/.test(p.textContent)) return;
+    p.classList.remove('li'); if (!p.className) p.removeAttribute('class');
+    let n = p.nextElementSibling; while (n && n.tagName === 'P' && n.classList.contains('ind') && !/^\s*[▶►▷※]/.test(n.textContent)) { n.classList.remove('ind'); if (!n.className) n.removeAttribute('class'); n = n.nextElementSibling; }
+  });
   $$('blockquote:not(.vquote)', d).forEach(q => { // 목록 모양을 내려고 인용으로 감싼 줄들(모두 기호·번호로 시작) → 인용을 풀고 목록으로
     if (keep(q) || q.querySelector('table,img,ul,ol,blockquote')) return;
     const kids = [...q.children].filter(n => n.tagName === 'P');

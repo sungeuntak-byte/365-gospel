@@ -1500,3 +1500,12 @@ b.rhl,.erep b.rhl,.repbox b.rhl{display:inline!important;font-weight:700;color:v
 /* 0.9.50 · 목록 기호를 본문 첫 줄 들여쓰기 자리(1em)에서 시작, 둘째 줄은 기호 뒤 글자에 맞춤 */
 .memo .mbody p.li{margin-left:1em}
 .memo .mbody p.li{padding-left:.8em;text-indent:-.8em}
+
+/* 0.9.52 · 제목 단계 창: 줄마다 실제 모양(색·크기) — #uipop 규칙보다 앞서게 */
+#uipop .srow.lvrow{font-family:var(--sans);font-weight:700;color:var(--v1);line-height:1.35}
+#uipop .srow.lvrow.lv-h2{font-size:17px}
+#uipop .srow.lvrow.lv-h3{font-size:15.5px}
+#uipop .srow.lvrow.lv-h4{font-size:14.5px;color:#3d4552}
+#uipop .srow.lvrow.lv-p{font-family:var(--serif);font-weight:400;font-size:14.5px;color:var(--ink)}
+#uipop .srow.lvrow.lv-b2{font-family:var(--serif);font-weight:400;font-size:12.5px;color:var(--ink)}
+#uipop .srow.lvrow.on{background:var(--sand-bg)}

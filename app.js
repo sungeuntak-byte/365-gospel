@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.52';
+const VERSION = '0.9.53';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -27,13 +27,15 @@ const NOTIFY_TITLE = '오늘의 복음 묵상';
 const EN = { GEN: 'Genesis', EXO: 'Exodus', LEV: 'Leviticus', NUM: 'Numbers', DEU: 'Deuteronomy', JOS: 'Joshua', JDG: 'Judges', RUT: 'Ruth', '1SA': '1 Samuel', '2SA': '2 Samuel', '1KI': '1 Kings', '2KI': '2 Kings', '1CH': '1 Chronicles', '2CH': '2 Chronicles', EZR: 'Ezra', NEH: 'Nehemiah', EST: 'Esther', JOB: 'Job', PSA: 'Psalms', PRO: 'Proverbs', ECC: 'Ecclesiastes', SNG: 'Song of Songs', ISA: 'Isaiah', JER: 'Jeremiah', LAM: 'Lamentations', EZK: 'Ezekiel', DAN: 'Daniel', HOS: 'Hosea', JOL: 'Joel', AMO: 'Amos', OBA: 'Obadiah', JON: 'Jonah', MIC: 'Micah', NAM: 'Nahum', HAB: 'Habakkuk', ZEP: 'Zephaniah', HAG: 'Haggai', ZEC: 'Zechariah', MAL: 'Malachi', MAT: 'Matthew', MRK: 'Mark', LUK: 'Luke', JHN: 'John', ACT: 'Acts', ROM: 'Romans', '1CO': '1 Corinthians', '2CO': '2 Corinthians', GAL: 'Galatians', EPH: 'Ephesians', PHP: 'Philippians', COL: 'Colossians', '1TH': '1 Thessalonians', '2TH': '2 Thessalonians', '1TI': '1 Timothy', '2TI': '2 Timothy', TIT: 'Titus', PHM: 'Philemon', HEB: 'Hebrews', JAS: 'James', '1PE': '1 Peter', '2PE': '2 Peter', '1JN': '1 John', '2JN': '2 John', '3JN': '3 John', JUD: 'Jude', REV: 'Revelation' };
 const enRef = p => `${EN[p.code] || p.code} ${p.ch}:${p.vs}-${p.ve}`;
 const yv = (id, ab) => (p, v1, v2) => { const a = v1 || p.vs, b = v2 || (v1 ? v1 : p.ve); return `https://www.bible.com/bible/${id}/${p.code}.${p.ch}${p.whole && !v1 ? '' : '.' + a + (b !== a ? '-' + b : '')}.${ab}`; };
-const EXT = { krv: { name: '개역한글', url: yv(88, 'KRV') }, esv: { name: 'ESV', url: yv(59, 'ESV') }, saenew: { name: '새번역', url: yv(142, 'RNKSV') }, amp: { name: 'AMP', url: yv(1588, 'AMP') } };
+// 개역개정은 저작권 때문에 싣지 않고, 허락받아 제공하는 사이트의 그 절로 연결만
+const gae = (p, v1) => { const b = p.code.toLowerCase(), v = v1 || p.vs; return `https://www.godpia.com/read/reading.asp?ver=gae&vol=${b}&chap=${p.ch}&sec=${v}&goSec=gae_${b}_${p.ch}_${v}`; };
+const EXT = { gae: { name: '개역개정', url: gae }, esv: { name: 'ESV', url: yv(59, 'ESV') }, saenew: { name: '새번역', url: yv(142, 'RNKSV') }, amp: { name: 'AMP', url: yv(1588, 'AMP') } };
 const BOOKS = Object.keys(EN);
 // 주제·소주제 줄바꿈 (사용자 확정 2026-11-27): 한 줄에 들어가면 그대로, 넘치면 나눈 자리에서
 const TBR = {"t3": ["지혜를 얻어 생명을 얻고", "명철의 길로 행하라"], "t1-s1": ["사랑하는 것으로도 만족함 없이", "해 아래서 하는 모든 수고가", "무엇이 유익한지 묻는 인생"], "t1-s3": ["심령을 감찰하시는 창조주를", "기억하고 경외하라"], "t1-s4": ["누구든지 목마르거든", "여호와께 나아가 귀를 기울이고 들으라"], "t2-s2": ["하나님을 버린 채 스스로를 지혜롭게 여기지만", "우준할 뿐인 인생"], "t2-s5": ["마음이 교만하고 목이 곧으며", "악을 도모하는 인생"], "t2-s7": ["한번 죽는 것은 사람에게 정하신 것이요", "그 후에는 심판이 있으리니"], "t3-s1": ["평생에 옆에 두고 주야로 묵상하며 즐거이 연구해야 할", "살았고 운동력이 있으며 정미한 하나님의 말씀"], "t3-s2": ["생명의 경계를 듣는 귀가 있는 지혜로운 자", "vs. 자기 의사를 드러내기만 기뻐하는 미련한 자"], "t3-s3": ["입술을 제어하는 지혜로운 사람", "vs. 언어에 조급한 미련한 사람"], "t3-s5": ["게으른 자는", "마음으로 원하여도 얻지 못하나니"], "t3-s6": ["남편은 아내를", "자기 몸과 같이 사랑하며 귀하게 여기고", "아내는 머리가 된 남편에게 순복해야"], "t3-s7": ["부모에 대한 자녀의 순종도,", "부모의 자녀 양육도 모두 주 안에서"], "t4-s2": ["악을 미워하고 선을 사랑하며", "공의를 세우는 삶을 기뻐하시는 하나님"], "t4-s4": ["목마르고 주린 영혼의 부르짖음에", "귀 기울이시는 하나님"], "t4-s5": ["질투로도 분노하시고 공의로도 분노하시며", "인애를 크게 품기도 하시는 하나님"], "t5-s1": ["말씀이 육신이 되어 빛으로 이 세상에 오셔서", "고난을 받고 자기의 영광에 들어가신", "예수 그리스도"], "t5-s2": ["큰 무리를 보시고 불쌍히 여기셔서", "다 배불리 먹이신 생명의 떡 그리스도 예수"], "t5-s3": ["죄를 사하는 권세를 갖고 계신", "그리스도 예수"], "t5-s4": ["시몬 베드로의 믿음이 떨어지지 않기를", "기도하신 그리스도 예수"], "t6-s2": ["잃어진 자들에게 구원의 옷을 입혀주시는", "삼위 하나님"], "t6-s3": ["친히 나무에 달려 그 몸으로 우리 죄를 담당하신", "예수 그리스도"], "t6-s4": ["자기 피로 영원한 속죄를 이루신", "그리스도 예수"], "t6-s6": ["그 이름을 믿는 자들에게는", "자녀가 되는 권세를 주시는 하나님"], "t6-s7": ["아무 피조물이라도", "우리를 우리 주 그리스도 예수 안에 있는", "하나님의 사랑에서 끊을 수 없으리라"], "t7-s1": ["복음에 합당하게 생활하는 가운데", "복음을 위하여 수고하며", "복음과 함께 고난을 받으라"], "t7-s2": ["그리스도를 주로 삼아", "대답할 말을 온유와 두려움으로 항상 예비하며", "담대히 하나님 나라를 전파하는 삶을 살라"], "t7-s3": ["진리의 말씀을 옳게 분변하면서", "하나님이 기뻐하시는 선하고 온전한 뜻을", "분별하며 살라"], "t7-s4": ["하늘에 영원한 집이 예비되어 있으니", "너희를 위하여 보물을 하늘에 쌓아두라"], "t7-s6": ["옛 사람을 벗고 새 사람을 입어", "빛의 자녀로서 그리스도의 형상을 이루라"], "t7-s7": ["서로 인자하게 불쌍히 여기고 용서하며", "마음으로 뜨겁게 사랑하라"], "t7-s8": ["하나님의 날이 임하기를 바라보고", "간절히 사모하라"]};
 const brkT = (id, t) => TBR[id] ? TBR[id].map(x => `<span class="tseg">${esc(x)}</span>`).join(' ') : esc(t);
 const RNG = s => String(s).replace(/[–-](?=\d)/g, '~');
-const INTRO = ['나의 복음과 예수 그리스도를 전파함은', '영세 전부터 감추어졌다가 이제는 나타내신 바 되었으며', '영원하신 하나님의 명을 따라 선지자들의 글로 말미암아', '모든 민족이 믿어 순종하게 하시려고 알게 하신 바', '그 신비의 계시를 따라 된 것이니', '이 복음으로', '너희를 능히 견고하게 하실 지혜로우신 하나님께', '예수 그리스도로 말미암아', '영광이 세세무궁하도록 있을지어다', '아멘'];
+const INTRO = ['나의 복음과 예수 그리스도를 전파함은', '영세 전부터 감취었다가 이제는 나타내신 바 되었으며', '영원하신 하나님의 명을 좇아 선지자들의 글로 말미암아', '모든 민족으로 믿어 순종케 하시려고 알게 하신 바', '그 비밀의 계시를 좇아 된 것이니', '이 복음으로', '너희를 능히 견고케 하실 지혜로우신 하나님께', '예수 그리스도로 말미암아', '영광이 세세무궁토록 있을지어다', '아멘'];
 const FONTS = [['serif', '명조'], ['serif-light', '가는 명조'], ['sans-kr', '고딕'], ['sans-light', '가는 고딕'], ['sys', '기본 글꼴']];
 const THEMES = [['calm', '진중하게'], ['clear', '싱그럽게'], ['bright', '차분하게']];
 const THEME_COLOR = { calm: '#192c46', clear: '#2c6f6b', bright: '#f3ece1' };
@@ -42,7 +44,7 @@ const FS_STEPS = [16, 18, 20, 22, 25];
 const LH_STEPS = [['좁게', 1.7], ['보통', 1.9], ['넓게', 2.15]];
 const PADS = [['narrow', '좁게', 12], ['normal', '보통', 18], ['wide', '넓게', 26]];
 
-let D = { st: null, days: {}, order: {}, topics: {}, subs: {}, text: {}, memos: [], memoAt: {}, guides: {}, edition: 'public', books: {}, krv: null, krvOK: false };
+let D = { st: null, days: {}, order: {}, topics: {}, subs: {}, text: {}, memos: [], memoAt: {}, guides: {}, edition: 'public', books: {} };
 let ST;            // 저장되는 상태 (진도·표시·설정)
 let UM = [];       // 사용자가 쓴 메모
 let MO = {};       // 기본 메모에 사용자가 입힌 서식 (id → html)
@@ -157,11 +159,58 @@ document.addEventListener('click', e => {
 
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); }
 async function loadVol(n) {
-  if (!D.text[n]) { D.text[n] = await getJSON(`data/text-v${n}.json`); for (const id in D.extra || {}) { const d = D.days[id]; if (d && d.vol === n) d.x.forEach((x, k) => { D.text[n][`${id}-p${d.p.length + k + 1}`] = x.text; }); } }
+  if (!D.text[n]) { D.text[n] = await getJSON(`data/krv-v${n}.json`); for (const id in D.extra || {}) { const d = D.days[id]; if (d && d.vol === n) d.x.forEach((x, k) => { D.text[n][`${id}-p${d.p.length + k + 1}`] = x.text; }); } }
   return D.text[n];
 }
 async function loadAll() { await Promise.all([1, 2, 3].map(loadVol)); }
 function vtext(pid, v) { const n = +pid[1]; const arr = D.text[n] && D.text[n][pid]; if (!arr) return ''; const x = arr.find(a => a[0] === v); return x ? x[1] : ''; }
+
+/* ---------- 본문을 개역한글로 바꾸며 표시(하이라이트·밑줄·진하게) 자리 옮기기 (0.9.53) ----------
+   hlmap.json: 절마다 [옛 글자 수, 낱말 짝]. “=3” 같은 낱말 셋 / “2.3>1” 옛 낱말(2자·3자)이 새 낱말 하나로 / p2 앞 두 글자 같음 / ! 많이 다름 */
+function moveSpan(row, nt, s, e) {
+  const nl = nt.length; if (!row) return { s, e: Math.min(e, nl) };
+  const [ol, g] = row; if (s <= 0 && e >= ol) return { s: 0, e: nl };
+  const nw = []; { const re = /\S+/g; let m; while ((m = re.exec(nt))) nw.push([m.index, m.index + m[0].length]); }
+  const ow = []; let op = 0, ni = 0; // 옛 낱말: 자리, 새 낱말 범위, 같은 앞 글자 수
+  for (const t of g.split(' ')) {
+    if (t[0] === '=') { for (let k = +t.slice(1); k > 0; k--) { const w = nw[ni], L = w[1] - w[0]; ow.push({ a: op, b: op + L, i: ni, j: ni + 1, p: L, same: 1 }); op += L + 1; ni++; } continue; }
+    const m = /^([\d.]*)>(\d+)(?:p(\d+))?(!?)$/.exec(t), n = +m[2];
+    if (m[1]) for (const L of m[1].split('.').map(Number)) { ow.push({ a: op, b: op + L, i: ni, j: ni + n, p: +(m[3] || 0), bad: !!m[4] || !n }); op += L + 1; }
+    ni += n;
+  }
+  const hit = ow.filter(w => w.a < e && w.b > s); if (!hit.length) return { s: 0, e: nl, q: 1 };
+  const F = hit[0], Z = hit[hit.length - 1];
+  let a = F.i < nw.length ? nw[F.i][0] : nl, b = Z.j > 0 ? nw[Z.j - 1][1] : 0;
+  if (s > F.a && s - F.a <= F.p) a += s - F.a;
+  if (e < Z.b && e - Z.a <= Z.p && Z.j > Z.i) b = nw[Z.i][0] + (e - Z.a);
+  if (b <= a) return { s: 0, e: nl, q: 1 };
+  const len = w => Math.min(w.b, e) - Math.max(w.a, s), all = hit.reduce((x, w) => x + len(w), 0), bad = hit.filter(w => w.bad).reduce((x, w) => x + len(w), 0);
+  return bad / all > .5 ? { s: a, e: b, q: 1 } : { s: a, e: b };
+}
+async function toKRV() { // 옛 자리로 된 표시가 있을 때만. 옮기기 전 모습은 이 휴대폰 안에 따로 남겨 둠
+  const hls = [].concat(UM, D.memos).filter(m => m.hl && m.hl.some(h => !h.t)), old = ST.marks.filter(m => !m.t);
+  if (!old.length && !hls.length) return null;
+  const map = await getJSON('data/hlmap.json').catch(() => null); if (!map) return null; // 다음에 열 때 다시
+  await loadAll();
+  if (!(await idbSet('before-krv-' + Date.now(), JSON.parse(JSON.stringify({ st: ST, um: UM, mo: MO }))))) return null;
+  let q = 0;
+  const mv = m => {
+    const d = D.days[m.pid.split('-p')[0]], p = d && d.pp[+m.pid.split('-p')[1] - 1];
+    if (p && !p.u) { const t = vtext(m.pid, m.v); if (t) { const r = moveSpan(map[`${p.code}:${p.ch}:${m.v}`], t, m.s, m.e); m.s = r.s; m.e = r.e; if (r.q) { m.q = 1; q++; } } }
+    m.t = 1;
+  };
+  old.forEach(mv); hls.forEach(m => m.hl.forEach(h => { if (!h.t) mv(h); }));
+  save(); if (UM.some(m => m.hl)) await saveUM();
+  return { n: old.length, q: ST.marks.filter(m => m.q).length };
+}
+function movedNote(r) {
+  if (!r) return; if (!$('#introbox').hidden) return setTimeout(() => movedNote(r), 400); const m = $('#modal'); // 시작 화면이 끝난 뒤에
+  const has = r.n || ST.marks.length;
+  m.innerHTML = `<div class="card"><b>성경 본문이 개역한글로 바뀌었습니다</b><div class="small mvt"><p>더 많은 분과 마음 편히 나누려고, 저작권 보호 기간이 끝난 개역한글로 바꾸었습니다. 개역개정은 구절 표시 옆 번역 단추를 누르면 볼 수 있습니다.</p><p>쓰시던 메모와 진도는 그대로${has ? '이고, 표시해 두신 말씀도 새 본문의 같은 자리로 옮겼습니다' : '입니다'}.</p>${r.q ? `<p>낱말이 많이 달라진 ${r.q}곳은 「되새김」에 “자리 확인”이라고 적어 두었습니다.</p>` : ''}</div><div class="row" style="justify-content:center">${r.q ? '<button class="btn" id="mvs">되새김 보기</button>' : ''}<button class="btn dark" id="mvo">확인</button></div></div>`;
+  m.hidden = false; const done = () => { m.hidden = true; ST.nk = 1; save(); }; $('#mvo').onclick = done; const b = $('#mvs'); if (b) b.onclick = () => { done(); go('#/col'); };
+}
+function mvStrip() { const n = ST.marks.filter(m => m.q).length; return n ? `<div class="card small mvstrip"><span>본문이 개역한글로 바뀌며 낱말이 많이 달라진 표시가 ${n}곳 있습니다. “자리 확인”이라고 적힌 말씀을 눌러 보시고, 맞지 않으면 지우고 다시 칠하시면 됩니다.</span><button class="btn" id="mvd">확인했습니다</button></div>` : ''; }
+function mvBind() { const b = $('#mvd'); if (b) b.onclick = () => { ST.marks.forEach(m => { delete m.q; }); save(); vCol(); }; }
 
 async function boot() {
   try {
@@ -181,8 +230,8 @@ async function boot() {
     D.memos.forEach((m, k) => { m.no = k + 1; m.builtin = true; });
     fixUX(); indexMemos();
     await loadVol(ST.set.vol);
+    const MOVED = await toKRV();
     D.tseq = []; D.tidx = {}; D.st.topics.forEach(tp => tp.subs.forEach(sb => sb.days.forEach(id => { D.tidx[id] = D.tseq.length; D.tseq.push(id); }))); // 주제별 읽기 순서
-    D.krvOK = await fetch('data/krv-v1.json', { method: 'HEAD' }).then(r => r.ok).catch(() => false);
     window.addEventListener('hashchange', route);
     document.addEventListener('selectionchange', onSelChange);
     document.addEventListener('pointerdown', onDocDown, true);
@@ -196,9 +245,10 @@ async function boot() {
     route();
     if ((!ST.set.setupDone || ST.set.intro) && !fromNotify && !updReload()) showIntro(); // 처음 열 때도 로마서 화면부터
     bootDone();
+    if (!ST.set.setupDone) { ST.nk = 1; save(); } else if (!ST.nk) movedNote(MOVED || { n: 0, q: ST.marks.filter(m => m.q).length }); // 쓰던 분께만, 「확인」을 누를 때까지 한 번
     packCheck(); setTimeout(backupNag, 2500);
     newYearCheck();
-    if (ST.set.setupDone && ST.seenVer !== VERSION) { const n = Object.values(D.extra).reduce((a, x) => a + x.length, 0); if (ST.seenVer && n) setTimeout(() => toast(`새로 더해진 말씀이 있습니다 · 더 깊고 넓게 읽기 ${n}곳`, 4200), 1500); ST.seenVer = VERSION; save(); }
+    if (ST.set.setupDone && ST.seenVer !== VERSION) { const n = Object.values(D.extra).reduce((a, x) => a + x.length, 0); if (ST.seenVer && n && ST.nk) setTimeout(() => toast(`새로 더해진 말씀이 있습니다 · 더 깊고 넓게 읽기 ${n}곳`, 4200), 1500); ST.seenVer = VERSION; save(); }
     if ('serviceWorker' in navigator && location.protocol === 'https:') { // 새 버전을 받으면 그 자리에서 한 번 새로 고침
       const had = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; try { const t = +sessionStorage.getItem('m365-updt') || 0; if (Date.now() - t < 15000) return; sessionStorage.setItem('m365-updt', Date.now()); sessionStorage.setItem('m365-upd', '1'); } catch (e) { return; } location.reload(); }); // 버전마다 한 번씩 새로 고침 (같은 창에서도, 0.9.36)
@@ -384,7 +434,7 @@ function showIntro() {
   const b = $('#introbox');
   b.innerHTML = `<div class="in-wrap"><div class="in-logo" id="inlogo"><svg id="inbook"></svg><div class="in-365" id="in365">365</div><div class="in-name" id="inname">${'복음 묵상'.split('').map(c => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</div></div>
     <div class="in-verse" id="inv">${INTRO.map(l => `<span class="ln">${esc(l)}</span>`).join('<br>')}</div><div class="in-ref">로마서 16:25~27</div>
-    <div class="in-act"><button class="in-go" id="ingo">들어가기</button><label class="in-chk"><input type="checkbox" id="inchk" ${ST.set.intro ? 'checked' : ''}> 시작 화면 항상 보기</label></div></div>`;
+    <div class="in-act"><button class="in-go" id="ingo">들어가기</button><label class="in-chk"><input type="checkbox" id="inchk" ${ST.set.intro ? 'checked' : ''}> 시작 화면 항상 보기</label></div><div class="in-src">성경 본문 · 개역한글</div></div>`;
   b.classList.remove('go'); b.classList.add('from'); b.hidden = false; // 휴대폰 첫 화면(남색)에서 바로 이어짐: 바탕만 배경색으로, 글은 떠오름
   requestAnimationFrame(() => requestAnimationFrame(() => { b.classList.remove('from'); b.classList.add('go'); })); // 휴대폰 첫 화면(아이콘)과 똑같이 시작 → 아이콘이 스러지며 글이 떠오름
   const fit = () => {
@@ -727,32 +777,20 @@ function verseHTML(day, pid, v, text) {
   const ms = (D.memoMark && D.memoMark[pid + ':' + v]) || [];
   const mm = ms.length ? `<button class="mm" data-memo="${ms[0]}"${ms.length > 1 ? ` data-many="1"` : ''} aria-label="메모">${icon('note')}</button>` : ''; // 써 둔 메모 표시: 연필 없는 접힌 종이 (연필 아이콘은 쓰기 동작에만)
   const bm = '';
-  return `<p class="v" data-pid="${pid}" data-v="${v}"><span class="n">${v}</span><span class="t">${verseInner(pid, v, text)}</span>${mm}${bm}</p>${parallelHTML(pid, v)}`;
+  return `<p class="v" data-pid="${pid}" data-v="${v}"><span class="n">${v}</span><span class="t">${verseInner(pid, v, text)}</span>${mm}${bm}</p>`;
 }
-/* 대역: 구절 아래 B 글상자 (개역한글·ESV 자료가 있을 때만) */
-const PAR = {}; // pid → { krv: {v:text}, esv: {v:text} }
-// 대역 상태는 구절마다 하나 (본문 전체 아이콘·드래그 메뉴 어느 쪽으로 켜고 꺼도 같음). 책 속을 벗어나면 모두 해제
-const KRV_SHOW = new Set(); // 개역한글을 펼친 구절 (pid:v)
-const DBAR = new Set();     // 번역 줄을 펼친 본문 (pid)
-function versesOfPid(pid) { const n = +pid[1], arr = D.text[n] && D.text[n][pid]; return arr ? arr.map(x => x[0]) : []; }
-function krvState(pid) { const vs = versesOfPid(pid), on = vs.filter(v => KRV_SHOW.has(pid + ':' + v)).length; return on === 0 ? 'off' : on === vs.length ? 'all' : 'some'; }
-function dyOf(pid) { const st = krvState(pid); return { bar: DBAR.has(pid) || st !== 'off', krv: st === 'all', some: st === 'some' }; }
-function parallelHTML(pid, v) {
-  const P = PAR[pid] || {};
-  return KRV_SHOW.has(pid + ':' + v) && P.krv && P.krv[v] ? `<div class="bx krv" data-par="krv" data-pid="${pid}" data-v="${v}">${esc(P.krv[v])}</div>` : '';
-}
-function clearDual() { KRV_SHOW.clear(); DBAR.clear(); }
+/* 번역 줄: 본문 아래에 다른 번역으로 가는 연결만 (앱 안 본문은 개역한글 하나) */
+const DBAR = new Set();     // 번역 줄을 펼친 본문 (pid). 책 속을 벗어나면 모두 해제
+function clearDual() { DBAR.clear(); }
 function headTools(pid) {
-  const shown = dyOf(pid).bar;
-  return `<span class="htools">${ST.set.ai !== 'none' ? `<button class="hb cmp" data-bcs="${pid}" aria-label="AI로 배경·문맥 살피기">${compassSVG()}</button>` : ''}<button class="hb dual ${shown ? 'on' : ''}" data-dual="${pid}" aria-label="대역 보기">${icon('dual')}</button></span>`;
+  const shown = DBAR.has(pid);
+  return `<span class="htools">${ST.set.ai !== 'none' ? `<button class="hb cmp" data-bcs="${pid}" aria-label="AI로 배경·문맥 살피기">${compassSVG()}</button>` : ''}<button class="hb dual ${shown ? 'on' : ''}" data-dual="${pid}" aria-label="다른 번역 보기">${icon('dual')}</button></span>`;
 }
 function compassSVG() { return `<svg class="i cps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4.6l2.3 7.4h-4.6z" fill="#c4473a"/><path d="M12 19.4l-2.3-7.4h4.6z" fill="#3f6fb0"/><circle cx="12" cy="12" r="1.1" fill="#fff" stroke="currentColor" stroke-width=".8"/></svg>`; }
 function dualBarHTML(day, j) {
-  const pid = `${day.id}-p${j + 1}`, on = dyOf(pid);
-  if (!on.bar) return '';
-  const inApp = k => k === 'krv' && D.krvOK;
-  const b = k => inApp(k) ? `<button class="dv ${on[k] ? 'on' : on.some ? 'some' : ''}" data-dv="${k}" data-pid="${pid}">${EXT[k].name}<span class="car">${on[k] ? '⌃' : '⌄'}</span></button>` : `<button class="dv ext" data-ext="${k}" data-pid="${pid}">${EXT[k].name}<span class="car">↗</span></button>`;
-  return `<div class="dvbar" data-pid="${pid}">${b('krv')}<span class="sep">·</span>${b('esv')}<span class="bar2"></span><button class="dv ext" data-ext="saenew" data-pid="${pid}">새번역<span class="car">↗</span></button><span class="sep">·</span><button class="dv ext" data-ext="amp" data-pid="${pid}">AMP<span class="car">↗</span></button></div>`;
+  const pid = `${day.id}-p${j + 1}`; if (!DBAR.has(pid)) return '';
+  const b = k => `<button class="dv ext" data-ext="${k}" data-pid="${pid}">${EXT[k].name}<span class="car">↗</span></button>`, dot = '<span class="sep">·</span>';
+  return `<div class="dvbar" data-pid="${pid}">${b('gae')}${dot}${b('saenew')}<span class="bar2"></span>${b('esv')}${dot}${b('amp')}</div>`;
 }
 const deepOpen = new Set();
 // 다음·이전 날: 일자별은 달력 순서, 주제별은 주제 › 단원 순서
@@ -880,7 +918,6 @@ async function vRead(id, at, fromMemo, deepX, topic) {
   if (pager) { pager.destroy(); pager = null; }
   await loadVol(day.vol); setVolClass(day.vol);
   if (deepX != null) deepOpen.add(`${id}-p${day.p.length + +deepX + 1}`);
-  await restorePAR(day);
   const mode = ST.set.mode;
   const tpT = D.topics[day.t].title, sbT = D.subs[day.s].title;
   const sl = SLIDE; SLIDE = '';
@@ -977,15 +1014,11 @@ function bindFlow(fl, day, rerender) {
     }
     const bc = e.target.closest('[data-bcs]'); if (bc) { const j = +bc.dataset.bcs.split('-p')[1] - 1; openAI(`${day.p[j].ref}\n\n${TRIG_BCS}`); return; }
     const du = e.target.closest('[data-dual]');
-    if (du) { const pid = du.dataset.dual; if (dyOf(pid).bar) { DBAR.delete(pid); versesOfPid(pid).forEach(v => KRV_SHOW.delete(pid + ':' + v)); } else DBAR.add(pid); rerender(); return; }
+    if (du) { const pid = du.dataset.dual; DBAR.has(pid) ? DBAR.delete(pid) : DBAR.add(pid); rerender(); return; }
     const ex = e.target.closest('[data-ext]');
     if (ex) { const pid = ex.dataset.pid, p = day.pp[+pid.split('-p')[1] - 1]; openExt(EXT[ex.dataset.ext].url(p)); return; }
-    const dv = e.target.closest('[data-dv]');
-    if (dv) { toggleParallel(day, dv.dataset.pid, dv.dataset.dv, rerender); return; }
     const dt = e.target.closest('[data-dtg]');
-    if (dt) { const pid = dt.dataset.dtg; deepOpen.has(pid) ? deepOpen.delete(pid) : deepOpen.add(pid); const keep = pid; restorePAR(day).then(() => { fl.innerHTML = dayHTML(day, Object.assign({ noHead: true }, fl._opts || {})); if (pager) { pager.layout(); const el = $(`[data-deep="${keep}"]`, fl); if (el) pager.show(el); } }); return; }
-    const bx = e.target.closest('[data-par]');
-    if (bx) { parSheet(day, bx); return; }
+    if (dt) { const pid = dt.dataset.dtg; deepOpen.has(pid) ? deepOpen.delete(pid) : deepOpen.add(pid); const keep = pid; Promise.resolve().then(() => { fl.innerHTML = dayHTML(day, Object.assign({ noHead: true }, fl._opts || {})); if (pager) { pager.layout(); const el = $(`[data-deep="${keep}"]`, fl); if (el) pager.show(el); } }); return; }
   });
   // 단락 제목 길게 누르기
   let t, sx, sy;
@@ -999,12 +1032,10 @@ function bindFlow(fl, day, rerender) {
   fl.addEventListener('contextmenu', e => { if (e.target.closest('h2.ph')) e.preventDefault(); });
   fl._rerender = rerender;
   ownSelect(fl, {
-    accept: n => !!(n.nodeType === 3 ? n.parentElement : n).closest('p.v .t,.bx.krv'),
+    accept: n => !!(n.nodeType === 3 ? n.parentElement : n).closest('p.v .t'),
     skip: tg => !!tg.closest('button,.mm,h2.ph,.dvbar,.deep .dh'),
     start: () => { if (sheetOpen()) hideSheet(); },
     done: (rg, rect) => {
-      const el = n => (n.nodeType === 1 ? n : n.parentElement), bx = el(rg.startContainer).closest('.bx.krv');
-      if (bx) { const t = rg.toString().trim(); if (!t) return; krvSheet({ fl, pid: bx.dataset.pid, v: +bx.dataset.v, text: t, whole: t === bx.textContent.trim() }); keepVisible(rect); return; }
       const si = selFromRange(rg); if (!si) { try { CSS.highlights.delete('pick'); } catch (e) {} return; } selInfo = si; selHeld = true; verseSheet(); keepVisible(rect); },
   });
 }
@@ -1159,6 +1190,8 @@ function refOf(items) {
   const a = items[0].v, b = items[items.length - 1].v;
   return `${p.book || String(p.ref).replace(/\s*\d.*$/, '')} ${p.ch}:${a}${b !== a ? '~' + b : ''}`;
 }
+const mineAt = pid => { const p = D.days[pid.split('-p')[0]].pp[+pid.split('-p')[1] - 1]; return !!(p && p.u); }; // 내가 넣은 구절은 어느 번역인지 앱이 모름
+const trTag = pid => mineAt(pid) ? '' : ' (개역한글)';
 function selVersesText(items) { return items.map(x => (items.length > 1 ? x.v + ' ' : '') + vtext(x.pid, x.v)).join('\n'); }
 function sameMark(m, x, k, c) { return m.pid === x.pid && m.v === x.v && m.s === x.s && m.e === x.e && m.k === k && (k === 'b' || m.c === c); }
 let SH_POP = '';
@@ -1178,37 +1211,28 @@ function verseSheet() {
   const partial = it.some(x => x.s > 0 || x.e < x.len);
   const sh = $('#sheet'); sh.classList.add('dk');
   const B = (attr, inner, lab, onc) => `<button class="vb ${onc ? 'on' : ''}" ${attr} aria-label="${lab}">${inner}<small>${lab}</small></button>`;
-  const krvOn = it.every(x => KRV_SHOW.has(x.pid + ':' + x.v));
   sh.innerHTML = `<div class="vsh">
     <div class="vtop"><span>${esc(refOf(it))}</span>${partial ? '<button class="whole" data-whole="1">구절 전체</button>' : ''}</div>
 
     ${SH_POP ? `<div class="pop">${SH_POP === 'hl' ? HL.map((c, i) => `<button class="dot ${on('hl', c) ? 'on' : ''}" style="background:${c}" data-mk="hl" data-c="${c}" aria-label="${HL_NAME[i]} 칠하기"></button>`).join('') : UL.map(c => `<button class="ulb ${on('ul', c) ? 'on' : ''}" style="--c:${c}" data-mk="ul" data-c="${c}" aria-label="밑줄"></button>`).join('')}</div>` : ''}
     <div class="vgrid2 ${ai ? '' : 'noai'}">${ai ? `<button class="aib" data-ai="ask">${icon('ask')}<span>AI와<br>간단 Q&amp;A</span></button>` : ''}<div class="vrow">${B('data-pop="hl"', `<span class="hlg">${icon('hl')}</span>`, '하이라이트', hlOn || SH_POP === 'hl')}${B('data-pop="ul"', '<span class="uglyph">U</span>', '밑줄', ulOn || SH_POP === 'ul')}${B('data-mk="b"', '<span class="bglyph">B</span>', '진하게', on('b'))}${B('data-mk="clear"', icon('er'), '삭제')}</div>
-      ${ai ? `<button class="aib" data-ai="tc">${icon('gem')}<span>AI로<br>번역 비교</span></button>` : ''}<div class="vrow">${B('data-a="memo"', icon('memo'), '메모')}${B('data-a="copy"', icon('copy'), '복사')}${B('data-a="share"', icon('share'), '공유')}<span class="vb"></span></div>
+      ${ai ? `<button class="aib" data-ai="tc">${icon('gem')}<span>AI로<br>번역 비교</span></button>` : ''}<div class="vrow">${B('data-a="memo"', icon('memo'), '메모')}${B('data-a="copy"', icon('copy'), '복사')}${B('data-a="share"', icon('share'), '공유')}${B('data-yv="gae"', icon('dual'), '개역개정↗')}</div>
     </div></div>`;
   if (sh.hidden) showSheet();
   $$('[data-yv]', sh).forEach(b => b.onclick = () => { const x = it[0], p = D.days[x.pid.split('-p')[0]].pp[+x.pid.split('-p')[1] - 1]; openExt(EXT[b.dataset.yv].url(p, it[0].v, it[it.length - 1].v)); });
-  const krvB = $('[data-krv]', sh); if (krvB) krvB.onclick = async () => { // 개역한글은 본문 속 그 구절 바로 아래에
-    if (!krvOn && !(await loadKRV(S.day))) { toast('개역한글 본문을 불러오지 못했습니다'); return; }
-    it.forEach(x => { const k = x.pid + ':' + x.v; if (krvOn) KRV_SHOW.delete(k); else KRV_SHOW.add(k); });
-    holdNow(); redrawVerses(S.fl, it); pickMark(it);
-    const a = pager && pager.anchor(); if (pager) { pager.layout(); if (a) pager.show(a); }
-    const fl = S.fl; it.map(x => x.pid).filter((v, i, a2) => a2.indexOf(v) === i).forEach(pid => { const row = $(`.phrow h2.ph[data-pid="${pid}"]`, fl); const hb = row && row.parentElement.querySelector('.hb.dual'); if (hb) hb.classList.toggle('on', dyOf(pid).bar); });
-    verseSheet(); const p0 = $(`p.v[data-pid="${it[0].pid}"][data-v="${it[0].v}"]`, fl); if (p0) keepVisible(p0.getBoundingClientRect());
-  };
   const wb = $('[data-whole]', sh); if (wb) wb.onclick = () => { it.forEach(x => { x.s = 0; x.e = x.len; }); S.mode = it.length > 1 ? 'multi' : 'verse'; S.text = it.map(x => vtext(x.pid, x.v)).join(' '); holdNow(); pickMark(it); verseSheet(); };
   if (!ST.tips.tts) { ST.tips.tts = 1; save(); setTimeout(() => toast('구절을 고를 때 구글 검색 막대가 메뉴를 가리면 사용법 맨 아래 안내를 보세요', 5200), 600); }
   $$('[data-ai]', sh).forEach(b => b.onclick = () => {
     const ref = refOf(it), body = selVersesText(it);
-    if (b.dataset.ai === 'tc') return openAI(`${ref}\n${body}\n\n${S.mode === 'part' ? TRIG_TC_PART(S.text) : TRIG_TC}`);
-    openAI(`${ref}\n${body}\n\n${S.mode === 'part' ? TRIG_QA_PART(S.text) : TRIG_QA}\n\n질문: `);
+    if (b.dataset.ai === 'tc') return openAI(`${ref}${trTag(it[0].pid)}\n${body}\n\n${S.mode === 'part' ? TRIG_TC_PART(S.text) : TRIG_TC}`);
+    openAI(`${ref}${trTag(it[0].pid)}\n${body}\n\n${S.mode === 'part' ? TRIG_QA_PART(S.text) : TRIG_QA}\n\n질문: `);
   });
   $$('[data-pop]', sh).forEach(b => b.onclick = () => { SH_POP = SH_POP === b.dataset.pop ? '' : b.dataset.pop; verseSheet(); });
   $$('[data-mk]', sh).forEach(b => b.onclick = () => { // 서식은 눌러도 창이 닫히지 않음
     const k = b.dataset.mk, c = b.dataset.c;
     if (k === 'clear') ST.marks = ST.marks.filter(m => !it.some(x => m.pid === x.pid && m.v === x.v && m.s < x.e && m.e > x.s));
     else if (on(k, c)) ST.marks = ST.marks.filter(m => !it.some(x => sameMark(m, x, k, c)));
-    else { if (k !== 'b') ST.marks = ST.marks.filter(m => !(m.k === k && it.some(x => m.pid === x.pid && m.v === x.v && m.s === x.s && m.e === x.e))); it.forEach(x => ST.marks.push({ id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), day: x.pid.split('-p')[0], pid: x.pid, v: x.v, s: x.s, e: x.e, k, c: k === 'b' ? null : c, ts: Date.now() })); }
+    else { if (k !== 'b') ST.marks = ST.marks.filter(m => !(m.k === k && it.some(x => m.pid === x.pid && m.v === x.v && m.s === x.s && m.e === x.e))); it.forEach(x => ST.marks.push({ id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), day: x.pid.split('-p')[0], pid: x.pid, v: x.v, s: x.s, e: x.e, k, c: k === 'b' ? null : c, ts: Date.now(), t: 1 })); }
     save(); holdNow(); redrawVerses(S.fl, it); pickMark(it); verseSheet();
   });
   $$('[data-a]', sh).forEach(b => b.onclick = () => {
@@ -1218,36 +1242,17 @@ function verseSheet() {
       const hl = same.filter(y => { const n = y.len || vtext(y.pid, y.v).length; return y.s != null && y.e != null && !(y.s <= 0 && y.e >= n); }).map(y => `${y.v}.${y.s}.${y.e}`).join(',');
       return go(`#/edit/new?at=${x.pid}:${x.v}${last.v > x.v ? '&to=' + last.v : ''}${hl ? '&hl=' + hl : ''}`);
     }
-    const txt = S.mode === 'part' ? `“${S.text}”\n— ${ref} (개역개정)` : `${ref} (개역개정)\n${selVersesText(it)}`;
+    const txt = S.mode === 'part' ? `“${S.text}”\n— ${ref}${trTag(it[0].pid)}` : `${ref}${trTag(it[0].pid)}\n${selVersesText(it)}`;
     if (a === 'copy') { copy(txt); toast('복사했습니다'); }
     if (a === 'share') share(txt);
     if (a === 'bm') { toggleBm(it[0].pid, it[0].v); holdNow(); redrawVerses(S.fl, it); pickMark(it); toast(isBm(it[0].pid, it[0].v) ? '책갈피를 꽂았습니다.' : '책갈피를 뺐습니다.'); verseSheet(); return; }
     getSelection().removeAllRanges(); hideSheet();
   });
 }
-function krvSheet(P) { // 개역한글 줄을 골랐을 때: AI·복사·메모만
-  selInfo = null; selHeld = true;
-  const sh = $('#sheet'); sh.classList.add('dk'); const ai = ST.set.ai !== 'none';
-  const ref = refOf([{ pid: P.pid, v: P.v }]);
-  const B = (a, ic, lab) => `<button class="vb" data-pa="${a}" aria-label="${lab}">${icon(ic)}<small>${lab}</small></button>`;
-  sh.innerHTML = `<div class="vsh"><div class="vtop"><span>개역한글 · ${esc(ref)}</span></div>
-    <div class="pgrid">${ai ? `<button class="aib" data-pa="ask">${icon('ask')}<span>AI와<br>간단 Q&amp;A</span></button><button class="aib" data-pa="tc">${icon('gem')}<span>AI로<br>번역 비교</span></button>` : ''}<button class="aib" data-pa="copy">${icon('copy')}<span>복사</span></button><button class="aib" data-pa="memo">${icon('memo')}<span>메모</span></button></div></div>`;
-  if (sh.hidden) showSheet();
-  const body = `${ref} (개역한글)\n${P.text}`;
-  $$('[data-pa]', sh).forEach(b => b.onclick = () => {
-    const a = b.dataset.pa;
-    if (a === 'ask') return openAI(`${body}\n\n${P.whole ? TRIG_QA : TRIG_QA_PART(P.text)}\n\n질문: `);
-    if (a === 'tc') return openAI(`${body}\n\n${P.whole ? TRIG_TC : TRIG_TC_PART(P.text)}`);
-    if (a === 'memo') return go(`#/edit/new?at=${P.pid}:${P.v}&q=${encodeURIComponent(P.text + ' (개역한글)')}`);
-    if (a === 'copy') { copy(`“${P.text}”\n— ${ref} (개역한글)`); toast('복사했습니다'); }
-    hideSheet();
-  });
-}
 function holdNow() { selHeld = true; clearTimeout(holdT); try { getSelection().removeAllRanges(); } catch (e) {} }
 function redrawVerses(fl, items) {
   items.forEach(x => {
     const p = $(`p.v[data-pid="${x.pid}"][data-v="${x.v}"]`, fl); if (!p) return;
-    while (p.nextElementSibling && p.nextElementSibling.classList.contains('bx')) p.nextElementSibling.remove();
     const day = D.days[x.pid.split('-p')[0]]; p.outerHTML = verseHTML(day, x.pid, x.v, vtext(x.pid, x.v));
   });
 }
@@ -1264,7 +1269,7 @@ function passageSheet(day, pid, h) {
     ${ST.set.ai !== 'none' ? `<button class="aibtn ctx" id="ai">${compassSVG()}<div><b>AI로 배경·문맥 살피기</b><small>본문과 관련해 지침대로 살핀 결과 보기</small></div><span class="go">›</span></button>` : ''}
     <div class="acts"><button data-a="copy">${icon('copy')}본문 복사</button><button data-a="share">${icon('share')}본문 공유</button></div>`;
   showSheet();
-  const txt = () => `${p.ref} (개역개정)\n` + (D.text[day.vol][pid] || []).map(([v, t]) => `${v} ${t}`).join('\n');
+  const txt = () => `${p.ref} (개역한글)\n` + (D.text[day.vol][pid] || []).map(([v, t]) => `${v} ${t}`).join('\n');
   if ($('#ai', sh)) $('#ai', sh).onclick = () => openAI(`${p.ref}\n\n${TRIG_BCS}`);
   $$('[data-a]', sh).forEach(b => b.onclick = () => {
     const a = b.dataset.a;
@@ -1275,39 +1280,6 @@ function passageSheet(day, pid, h) {
   });
 }
 
-/* ---------- 대역 (개역한글 자료·ESV 열쇠가 있을 때) ---------- */
-async function toggleParallel(day, pid, k, rerender) {
-  const vs = versesOfPid(pid);
-  if (krvState(pid) === 'all') { vs.forEach(v => KRV_SHOW.delete(pid + ':' + v)); return rerender(); }
-  const ok = k === 'krv' ? await loadKRV(day) : false;
-  if (!ok) { // 막히면 바깥 사이트로
-    const p = day.pp[+pid.split('-p')[1] - 1];
-    toast(`${EXT[k].name} 본문을 불러오지 못해 ${EXT[k].name} 사이트를 엽니다.`, 3600);
-    openExt(EXT[k].url(p)); return;
-  }
-  DBAR.add(pid); vs.forEach(v => KRV_SHOW.add(pid + ':' + v)); rerender();
-}
-async function loadKRV(day) {
-  try {
-    if (!D.krv) D.krv = {};
-    if (!D.krv[day.vol]) D.krv[day.vol] = await getJSON(`data/krv-v${day.vol}.json`);
-    day.p.forEach((p, j) => { const pid = `${day.id}-p${j + 1}`, arr = D.krv[day.vol][pid] || []; (PAR[pid] = PAR[pid] || {}).krv = Object.fromEntries(arr); });
-    day.x.forEach((x, k) => { (PAR[`${day.id}-p${day.p.length + k + 1}`] = PAR[`${day.id}-p${day.p.length + k + 1}`] || {}).krv = Object.fromEntries(x.krv || []); });
-    return true;
-  } catch (e) { return false; }
-}
-async function restorePAR(day) { // 다시 그릴 때 켜 둔 대역 자료 채우기
-  if ([...KRV_SHOW].some(k => k.startsWith(day.id + '-')) && !(await loadKRV(day))) [...KRV_SHOW].filter(k => k.startsWith(day.id + '-')).forEach(k => KRV_SHOW.delete(k));
-}
-function parSheet(day, bx) {
-  const k = bx.dataset.par, pid = bx.dataset.pid, v = +bx.dataset.v, p = day.pp[+pid.split('-p')[1] - 1];
-  const ref = `${p.abbr} ${p.ch}:${v} (개역한글)`;
-  const txt = `${ref}\n${bx.textContent}`;
-  const sh = $('#sheet');
-  sh.innerHTML = `<div class="what">${esc(ref)}</div><div class="acts"><button data-a="copy">${icon('copy')}복사</button><button data-a="share">${icon('share')}공유</button></div>`;
-  showSheet();
-  $$('[data-a]', sh).forEach(b => b.onclick = () => { if (b.dataset.a === 'copy') { copy(txt); toast('복사했습니다'); } else share(txt); hideSheet(); });
-}
 function memoPick(ids) {
   const sh = $('#sheet');
   sh.innerHTML = `<div class="what">이 구절에 걸린 메모</div><div class="list">${ids.map(id => { const m = memoById(id); return m ? `<button class="it" data-mp="${id}"><span class="t" style="color:var(--ink)">${esc(m.title || '(제목 없음)')}</span></button>` : ''; }).join('')}</div>`;
@@ -1380,7 +1352,7 @@ async function vCol() {
   const all = [...one.values()].map(m => {
     const tx = vtext(m.pid, m.v).slice(m.s, m.e), d = D.days[m.day], p = d.pp[+m.pid.split('-p')[1] - 1];
     return { ord: D.order[m.day] * 1000 + m.v + m.s / 1e4, bk: (p ? bkey(p.code, p.ch, m.v) : 0) + m.s / 1e4, ts: m.ts, vol: d.vol, tp: d.t,
-      html: `<button class="it" data-go="#/read/${m.day}?at=${m.pid}:${m.v}&o=1"><span class="t">${refShort(m.pid, m.v)} · ${locLabel(m.day)}</span><span class="q">${esc(tx)}</span><span class="m">${fmtDate(m.ts)}</span></button>` };
+      html: `<button class="it" data-go="#/read/${m.day}?at=${m.pid}:${m.v}&o=1"><span class="t">${refShort(m.pid, m.v)} · ${locLabel(m.day)}</span><span class="q">${esc(tx)}</span><span class="m">${m.q ? '<b class="mvq">자리 확인</b> ' : ''}${fmtDate(m.ts)}</span></button>` };
   });
   const vol0 = ST.set.vol || 1, tps = Object.values(D.topics).sort((x, y) => x.n - y.n);
   if (!colVol) colVol = vol0;
@@ -1397,8 +1369,9 @@ async function vCol() {
   let rows = colScope === 'vol' ? all.filter(r => r.vol === colVol) : colScope === 'topic' ? all.filter(r => r.tp === colTp) : all.slice();
   rows.sort((a, b) => colSort === 'recent' ? b.ts - a.ts : colSort === 'text' ? a.ord - b.ord : a.bk - b.bk || a.ord - b.ord);
   const SN = { bible: '성경 순서', text: '책 순서', recent: '최신 순' };
-  $('#app').innerHTML = `<div class="screen">${bar('되새김', 'back', { big: true })}<div class="body">${ctl}
+  $('#app').innerHTML = `<div class="screen">${bar('되새김', 'back', { big: true })}<div class="body">${mvStrip()}${ctl}
     <div class="lab colnote">${rows.length ? `${rows.length}곳 · ${SN[colSort] || ''}` : ''}</div><div class="card list" id="cl">${rows.length ? rows.map(r => r.html).join('') : `<div class="empty">${all.length ? '이 범위에는 아직 표시한 말씀이 없습니다.' : '아직 표시한 말씀이 없습니다.'}</div>`}</div></div>${nav('col', { ctx: 'col' })}</div>`;
+  mvBind();
   $$('[data-cs]').forEach(b => b.onclick = () => { if (colScope === b.dataset.cs) return; colScope = b.dataset.cs; colTpOpen = true; vCol(); });
   $$('[data-cv]').forEach(b => b.onclick = () => { colVol = +b.dataset.cv; vCol(); });
   $$('[data-ct]').forEach(b => b.onclick = () => { if (!colTpOpen) { colTpOpen = true; vCol(); return; } colTp = b.dataset.ct; colTpOpen = false; vCol(); });
@@ -1861,8 +1834,8 @@ async function vEdit(id, at) {
   let hl = (m.hl || []).slice(); // 대표 구절에서 진하게 보일 부분 [{pid, v, s, e}]
   if (isNew && at) { const [pid, v] = at.split(':'), day = pid.split('-p')[0], d = D.days[day], p = d.pp[+pid.split('-p')[1] - 1]; anchors = [{ day, v: +v, ref: `${p.abbr} ${p.ch}:${v}` }]; ref = anchors[0].ref; const xi = +pid.split('-p')[1] - d.p.length - 1; if (xi >= 0) { anchors[0].x = xi; if (d.x[xi] && d.x[xi].u) anchors[0].ux = d.x[xi].u; }
     const to = +qs.get('to'); if (to > +v) for (let w = +v + 1; w <= to; w++) anchors.push(Object.assign({ day, v: w, ref: `${p.abbr} ${p.ch}:${w}` }, anchors[0].x != null ? { x: anchors[0].x } : {}));
-    hl = (qs.get('hl') || '').split(',').filter(Boolean).map(t => { const [w, a, b] = t.split('.').map(Number); return { pid, v: w, s: a, e: b }; }).filter(h => h.e > h.s); }
-  const quote = isNew && anchors[0] && q && / \(개역한글\)$/.test(q) ? (() => { /* 개역한글로 고른 글만 본문 인용으로 (개역개정은 대표 구절란에 이미 보임) */ const a = anchors[0], pid = at ? at.split(':')[0] : `${a.day}-p${findPidIdx(a.day, a.v)}`; const t = q || vtext(pid, a.v); return `<blockquote class="vquote">${esc(q ? `“${t}”` : t)}<br><small>${esc(a.ref)} (개역개정)</small></blockquote><p><br></p>`; })() : '';
+    hl = (qs.get('hl') || '').split(',').filter(Boolean).map(t => { const [w, a, b] = t.split('.').map(Number); return { pid, v: w, s: a, e: b, t: 1 }; }).filter(h => h.e > h.s); }
+  const quote = '';
   document.documentElement.classList.add('edlock');
   const wb0 = !(ST.mwb && ST.mwb[m.id] === false); // 한글 단어 잘림 허용 (메모마다)
   $('#app').innerHTML = `<div class="screen edscr">${bar(isNew ? '새 메모' : '메모 수정', 'back', { save: true })}
@@ -2015,7 +1988,7 @@ async function vEdit(id, at) {
     smartText(eb, true);
     dropEmptyQuotes(eb);
     const html = dropEmptyFolds(cleanHTML(eb.innerHTML)).trim();
-    const title = smartQ($('#et').value.trim()) || (eb.innerText.trim().split('\n').find(x => x.trim() && !x.includes('(개역개정)')) || '').slice(0, 40);
+    const title = smartQ($('#et').value.trim()) || (eb.innerText.trim().split('\n').find(x => x.trim() && !/\((개역개정|개역한글)\)/.test(x)) || '').slice(0, 40);
     if (!html && !title) { toast('빈 메모는 저장하지 않습니다'); return; }
     Object.assign(m, { title, html, cats, anchors, ref, ext, repExt, repX, updated: new Date().toISOString() }); if (hl.length) m.hl = hl; else delete m.hl; m._k = null; ED_REFS = null;
     ST.mwb = ST.mwb || {}; if (eb.classList.contains('wkeep')) ST.mwb[m.id] = false; else delete ST.mwb[m.id]; save(); // 한글 단어 잘림 허용: 메모마다
@@ -2730,7 +2703,7 @@ async function vFind(q0) {
   const hit = (tx, q) => { const k = tx.indexOf(q); if (k < 0) return ''; const a = Math.max(0, k - 30); return `${a ? '…' : ''}${esc(tx.slice(a, k))}<mark class="q">${esc(q)}</mark>${esc(tx.slice(k + q.length, k + q.length + 50))}…`; };
   const run = () => {
     const q = $('#fq').value.trim(), out = $('#fr');
-    if (!q) { out.innerHTML = '<div class="fnote">본문은 개역개정 기준입니다.</div>'; return; }
+    if (!q) { out.innerHTML = '<div class="fnote">본문은 개역한글 기준입니다.</div>'; return; }
     const m = q.match(re);
     if (m) {
       const full = D.books[m[1]] ? m[1] : Object.keys(D.books).find(k => D.books[k] === m[1]), ch = +m[2], v = m[3] ? +m[3] : null, rows = [];
@@ -2827,7 +2800,7 @@ function vSet() {
       <div class="row"><span class="lab">알림 시각</span><input type="time" id="nt" class="field" style="width:auto" value="${s.notifyTime}"></div>
       <div class="row"><button class="btn" id="ncal">${icon('bell')}구글 캘린더에 넣기</button><button class="btn" id="nics">${icon('down')}캘린더 파일(.ics)</button></div></div>
     <h3 id="bksec">메모 · 기록 (백업)</h3><div class="card">
-      <div class="small">진도, 최근 읽은 구절, 표시한 말씀, 내가 쓴 메모, 설정은 이 휴대폰의 이 브라우저 안에만 저장됩니다. 휴대폰을 바꾸거나 브라우저 데이터를 지우면 사라지므로 백업 파일을 저장해 두세요. 성경 본문과 ESV 열쇠는 백업에 넣지 않습니다.</div>
+      <div class="small">진도, 최근 읽은 구절, 표시한 말씀, 내가 쓴 메모, 설정은 이 휴대폰의 이 브라우저 안에만 저장됩니다. 휴대폰을 바꾸거나 브라우저 데이터를 지우면 사라지므로 백업 파일을 저장해 두세요. 개인 메모에 직접 칠한 표시도 함께 들어갑니다. 성경 본문은 백업에 넣지 않습니다.</div>
       <div class="lab">마지막 백업: ${old}</div>
       <div class="row"><button class="btn dark" id="bk">${icon('down')}백업 파일 내보내기</button><button class="btn" id="rs">${icon('up')}불러오기</button></div>
       <input type="file" id="rf" accept="application/json,.json" hidden></div>
@@ -2836,7 +2809,7 @@ function vSet() {
       ${s.ai === 'none' ? '<div class="small">AI 활용 아이콘이 모두 숨겨져 있습니다.</div>' : `<div class="small">AI를 바꾸었다면, 새 AI에는 지침이 없으니 아래 세 지침을 다시 “AI에 저장”해 주세요. AI의 기억 기능(메모리)이 켜져 있어야 다음 대화에서도 기억합니다.</div><div id="gcs">${guideCards()}</div>`}</div>
     <h3>앱 정보</h3><div class="card small">
       <span id="ver">${APPNAME}</span>${D.memos.length ? ` · 개인 메모 ${D.memos.length}편` : ''} <span class="verno">· 버전 ${VERSION}</span><br>
-      성경 본문: ${esc(D.st.translation || '개역개정 4판')}. ${esc(D.st.copyright || '')}<br>
+      성경 본문: ${esc(D.st.translation)} (${esc(D.st.copyright)})<br>
       본문 출처: 『365일 성경 묵상』 제1·2·3권</div>
    </div>${nav('set')}</div>`;
   { const us = $('#sus'), draw = () => { us.innerHTML = `<button data-us="-1" aria-label="작게" ${ST.set.ui <= 0 ? 'disabled' : ''}>−</button><b>${UI_STEPS[ST.set.ui][1]}</b><button data-us="1" aria-label="크게" ${ST.set.ui >= UI_STEPS.length - 1 ? 'disabled' : ''}>+</button>`;
@@ -2858,7 +2831,7 @@ function vSet() {
   $('#nics').onclick = () => downloadICS();
   $('#bk').onclick = () => {
     const t = todayInfo();
-    const data = JSON.stringify({ app: '365말씀묵상', edition: D.edition, version: VERSION, exported: new Date().toISOString(), state: Object.assign({}, ST, { set: Object.assign({}, ST.set, { esvKey: '' }) }), memos: UM }, null, 1);
+    const data = JSON.stringify({ app: '365말씀묵상', edition: D.edition, version: VERSION, exported: new Date().toISOString(), state: Object.assign({}, ST, { set: Object.assign({}, ST.set, { esvKey: '' }) }), memos: UM, mo: MO }, null, 1);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     a.download = `복음묵상-백업-${t.y}${pad(t.m)}${pad(t.d)}.json`; document.body.appendChild(a); a.click(); a.remove();
     ST.lastBackup = Date.now(); save(); toast('백업 파일을 내보냈습니다. 구글 드라이브 같은 곳에 보관해 두세요.', 4000); setTimeout(vSet, 300);
@@ -2872,8 +2845,10 @@ function vSet() {
       if (!confirm(`${fmtDate(Date.parse(j.exported))}에 만든 백업으로 지금 기록을 바꿀까요?`)) return;
       const key = ST.set.esvKey; normalize(j.state); ST.set.esvKey = ST.set.esvKey || key; save();
       if (Array.isArray(j.memos)) { UM = j.memos; await saveUM(); }
+      if (j.mo && typeof j.mo === 'object') { MO = j.mo; await idbSet('mo', MO); }
       mergeUX(); fixUX(); allMemos(); indexMemos();
-      applyView(); toast('백업을 불러왔습니다'); go('#/', true);
+      const mv = await toKRV(); // 개역개정 때 만든 백업이면 표시 자리를 옮김
+      applyView(); toast('백업을 불러왔습니다'); go('#/', true); if (mv) movedNote(mv);
     } catch (err) { toast('이 앱의 백업 파일이 아닙니다'); }
   };
 }
@@ -2945,7 +2920,7 @@ function vHelp() {
     ${sec('되새김 · 찾기', `${ic('bmk')} 되새김에는 하이라이트 · 밑줄 · 진하게로 표시한 말씀이 모두 모입니다(목록에서는 표시 서식 없이 보통 글자로 보이고, 누르면 그 자리로 갑니다). 맨 위에서 전체 · 권별 · 주제별 범위를 고릅니다. 권별은 제1·2·3권, 주제별은 일곱 주제가 펼쳐지고, 주제를 고르면 목록이 접혀 고른 주제만 남습니다(다시 누르면 펼침). 오른쪽 위 ${ic('sort')} 정렬에서 성경 순서 · 책 순서 · 최신 순을 고릅니다. 아래 메뉴의 ${ic('search')} 찾기에서 구절(예: 요 3:16, 시편 51편, 시 51:3)이나 낱말을 찾고, 범위를 전체 · 본문 · 메모 중에서 고릅니다. 결과는 본문과 메모로 나뉘어 보입니다. 구절 결과를 누르면 그날의 첫 쪽이 아니라 그 구절이 있는 쪽이 바로 열립니다.`, '<div class="hrow"><span class="pastef on">전체</span><span class="pastef">본문</span><span class="pastef">메모</span></div>')}
     ${ai ? tier('③ AI 활용') + sec('AI 활용 아이콘 세 가지', `구절을 고른 뒤 ${ic('ask')} AI와 간단 Q&A, ${ic('gem')} AI로 번역 비교를 누릅니다. 구절 표시 옆 ${ic('cmp')} 나침반은 AI로 배경·문맥 살피기입니다. 누르면 잠시 “붙여넣으세요” 안내가 뜬 뒤 연결한 AI 창이 열립니다. 구절과 요청은 이미 복사되어 있으니, Claude·Gemini는 입력칸을 길게 눌러 붙여넣기 한 뒤 보내면 됩니다. ChatGPT는 입력칸에 채워진 채 열리니 보내기만 누르면 됩니다. 본문 아래 펼친 개역한글 줄도 길게 눌러 고르면 AI에게 물을 수 있습니다. 최종 판단은 스스로 내리며 묵상하세요.`, FIG.ai()) + sec('AI 지침', '사용법 및 설정 › AI 활용에서 세 지침을 “AI에 저장”해 두어야 AI가 짧은 요청만으로 지침대로 답합니다. 지침은 “전문 보기”로 읽고 “수정”으로 바꿀 수 있습니다. 저장한 지침은 단추가 “✓ 저장 완료”로 바뀌고, 다시 누르면 새로 저장합니다. 붙여 넣을 때 AI가 “외부 지시문일 수 있다”는 안내를 띄울 수 있는데, 이 앱의 성경 읽기 지침이니 읽어 보고 보내시면 됩니다. 연결할 AI를 바꾸면 새 AI에 지침을 다시 저장해 주세요. 연결할 AI를 “매번 선택”으로 두면 AI를 쓸 때마다 고르는 창이 뜨고, 그 창에서 기본 AI로 지정할 수도 있습니다(해제는 설정에서 “매번 선택”). 앱이 지침을 새로 고치면 카드에 “지침이 바뀌었습니다 · 다시 저장해 주세요”가 뜹니다. 내가 수정한 지침은 앱이 바뀌어도 그대로 남습니다. 전문 보기에서는 제목·인용·목록이 모양대로 보이고, AI에 보내는 글은 원문 그대로입니다.') : ''}
     ${tier('더 알아두기')}
-    ${sec('다른 번역 보기', `구절 표시 옆 ${ic('dual', 'on')}를 누르면 그 본문 아래에만 번역 줄이 나타납니다. 개역한글(⌄)은 앱 안에서 각 구절 아래에 바로 보이고, ↗는 YouVersion(성경 앱)에서 그 본문을 엽니다. ESV · 새번역 · AMP(Amplified Bible, 괄호 속 풀이로 낱말의 뜻을 넓혀 보여 주는 영어 번역)를 열 수 있습니다. 펼친 개역한글 줄을 길게 눌러 고르면 AI와 간단 Q&A · AI로 번역 비교 · 복사 · 메모 메뉴가 뜹니다.`, `<div class="hrow ph"><b>창세기 6:5~7</b><span>${ai ? ic('cmp') : ''}${ic('dual', 'on')}</span></div><div class="hrow dvl"><span>개역한글 ⌄</span><span>·</span><span>ESV ↗</span><span>|</span><span>새번역 ↗</span><span>·</span><span>NIV ↗</span></div>`)}
+    ${sec('다른 번역 보기', `앱의 성경 본문은 개역한글입니다. 구절 표시 옆 ${ic('dual', 'on')}를 누르면 그 본문 아래에만 번역 줄이 나타나고, ↗를 누르면 그 번역을 제공하는 사이트에서 같은 본문이 열립니다. 개역개정은 본문의 첫 절로, 새번역 · ESV · AMP(Amplified Bible, 괄호 속 풀이로 낱말의 뜻을 넓혀 보여 주는 영어 번역)는 YouVersion(성경 앱)으로 갑니다. 한 절만 개역개정으로 보려면 그 절을 길게 눌러 고른 뒤 메뉴에서 “개역개정↗”를 누릅니다.`, `<div class="hrow ph"><b>창세기 6:5~7</b><span>${ai ? ic('cmp') : ''}${ic('dual', 'on')}</span></div><div class="hrow dvl"><span>개역개정 ↗</span><span>·</span><span>새번역 ↗</span><span>|</span><span>ESV ↗</span><span>·</span><span>AMP ↗</span></div>`)}
     ${sec('더 깊고 넓게 읽기', '어떤 날은 읽기 완료 아래에 “더 깊고 넓게 읽기” 칸이 있습니다. 누르면 그날 말씀과 이어지는 긴 본문이 펼쳐집니다. 읽기 완료와는 따로입니다. 일자별·주제별 목차 맨 아래 “더 깊고 넓게 읽기 (n)”를 누르면 세 권에 들어 있는 것과 내가 넣은 구절이 모두 모여 보이고, 누르면 그 자리로 갑니다. 그 아래 “＋ 더 깊고 넓게 읽기에 구절 추가”로 자주 묵상할 구절을 직접 넣을 수 있습니다. 구절 위치(예: 룻 1:16~18)를 적고 성경 앱 등에서 복사한 본문을 붙여 넣으면 되고, “16 … 17 …”처럼 절 번호가 있으면 절마다 나뉩니다. 내가 넣은 구절은 “내가 넣은 구절” 표시가 붙고, 펼친 본문 끝의 “수정 · 삭제”로 고칩니다. 이 휴대폰에만 저장되고 백업 파일에 함께 들어가며, 표시 · 메모 · 구절 연결도 앱에 있던 본문과 똑같이 됩니다. 메모에 외부 참조로 보관해 둔 구절을 넣으면 그 메모와 저절로 이어집니다. 나중에 같은 구절이 앱 업데이트로 들어오면 내 구절은 지우지 않고 “앱에 이미 들어 있는 것”으로 알려 주고, 메모 연결은 앱 본문 쪽으로 옮깁니다.', `<div class="hrow deepf"><span>더 깊고 넓게 읽기 · 창 7</span><span>⌄</span></div>`)}
     ${sec('매일 알림 · 백업', `사용법 및 설정 › 매일 알림에서 캘린더에 "${NOTIFY_TITLE}" 반복 일정을 넣습니다. 알림의 링크를 누르면 그날 말씀으로 바로 갑니다. 기록은 이 휴대폰 안에만 있으니 사용법 및 설정 › 메모·기록에서 백업 파일을 내보내 보관해 두세요.`)}
     ${sec('구글 검색 막대가 메뉴를 가릴 때', '구절을 고를 때 화면 아래에 구글 검색 막대(“탭하여 검색”)가 먼저 뜨면, 크롬에서 그 기능을 끄면 됩니다. 크롬 버전에 따라 위치가 조금 다르고, Google 서비스에 없으면 “개인정보 보호 및 보안” 아래쪽에 있습니다.', `<div class="hrow path">크롬 ⋮ › 설정 › Google 서비스 › <b>탭하여 검색</b> 끄기</div>`)}

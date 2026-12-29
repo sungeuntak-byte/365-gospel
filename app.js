@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.53';
+const VERSION = '0.9.54';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -701,7 +701,7 @@ function vSetup() {
     <h3>연결할 AI</h3>${segs('ai', AI_CHOICES).replace('class="seg"', 'class="seg wrap ai5"')}<p class="sdesc">본문의 배경·문맥 살피기, 간단한 질문과 답, 번역 비교를 AI에게 요청할 때 연결할 AI를 골라 주세요. “매번 선택”을 고르면 AI를 쓸 때마다 고르고, 그때 기본 AI로 지정할 수도 있습니다. “활용 안 함”을 고르면 AI 활용 아이콘이 모두 숨겨집니다. 연결할 AI는 나중에 <span class="pathband">설정 › AI 활용</span>에서 언제든 바꿀 수 있습니다.</p>
     <h3>읽는 방식</h3>${segs('mode', [['page', '쪽 넘기기'], ['scroll', '스크롤']])}
     <h3>본문 글자 크기</h3><input type="range" min="15" max="28" step="1" value="${s.fs}" id="fs">
-    <div class="preview">태초에 하나님이 천지를 창조하시니라 땅이 혼돈하고 공허하며 흑암이 깊음 위에 있고 하나님의 영은 수면 위에 운행하시니라</div>
+    <div class="preview">태초에 하나님이 천지를 창조하시니라 땅이 혼돈하고 공허하며 흑암이 깊음 위에 있고 하나님의 신은 수면에 운행하시니라</div>
     <p class="sdesc">글꼴, 여백, 배경색은 책 속에서 화면 가운데를 눌러 바꿀 수 있습니다.</p>`;
   if (step === 2) body = `
     <p class="sdesc">이 앱에는 AI를 다음 세 가지 용도로 활용할 수 있는 아이콘이 있습니다.</p>

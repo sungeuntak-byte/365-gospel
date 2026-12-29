@@ -61,6 +61,21 @@ AI에게 어떻게 묻느냐에 따라 답의 깊이와 방향이 달라집니�
 
 </details>
 
+<details>
+<summary><b>English</b></summary>
+
+**A daily place to set yourself in the sunlight of the gospel**
+
+A Scripture meditation app for sharing the gospel, and for living by it. The app is in Korean and uses the Korean Revised Version.
+
+- **1,095 readings centered on the gospel**: one a day for three years, also arranged by theme for when you share your faith
+- **Verses and notes, linked**: move from a verse to your note and back again
+- **An AI guide that starts with the text**: carefully written instructions ask the AI to read the passage first and to say so when something is uncertain
+
+Notes, highlights and progress stay on your own phone. There is no sign-up, and the app works offline after the first visit.
+
+</details>
+
 ---
 
 성경 본문: 성경전서 개역한글판 (대한성서공회) · 만든 사람: TSE

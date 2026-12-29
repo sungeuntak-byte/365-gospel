@@ -1,6 +1,6 @@
 'use strict';
 /* 365 복음 묵상 — 2차 앱 (개인용·배포용 공통 코드, 데이터만 다름) */
-const VERSION = '0.9.54';
+const VERSION = '0.9.55';
 const APPNAME = '365 복음 묵상';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -219,6 +219,7 @@ async function boot() {
     applyView();
     const [st, guides] = await Promise.all([getJSON('data/structure.json'), getJSON('data/guides.json')]);
     D.st = st; D.guides = guides;
+    { const was = {"bcs": 1853792342, "qa": -558386394, "tc": 2036573962}, gs = ST.guideSaved || {}; for (const k in was) if (gs[k] && gs[k].h === was[k]) { gs[k].h = ghash(k); save(); } } // 지침 속 신 29:29만 개역한글로 바뀐 것이라 다시 저장하지 않아도 됨 (0.9.55)
     let g = 0;
     for (const vol of st.volumes) vol.days.forEach((d, i) => { d.vol = vol.id; d.i = i; D.days[d.id] = d; D.order[d.id] = g++; d.p.forEach(p => { D.books[p.book] = p.abbr; p.ref = RNG(p.ref); }); d.x = []; d.pp = d.p; });
     D.extraB = await getJSON('data/extra.json').catch(() => ({}));

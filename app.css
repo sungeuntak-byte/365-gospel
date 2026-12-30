@@ -1515,3 +1515,9 @@ b.rhl,.erep b.rhl,.repbox b.rhl{display:inline!important;font-weight:700;color:v
 .mvstrip{display:flex;flex-direction:column;gap:10px;align-items:flex-end;margin-bottom:12px}
 .mvt p{margin:0 0 10px}.mvstrip span,.mvt{text-align:justify;word-break:break-all}
 .mvq{color:#a8472f;font-weight:700}
+
+/* 0.9.57 · 「최근 읽은 곳」 카드: 흐린 탭색 테두리 + 탭색 이름표 (테마의 --tabon을 따름) */
+.hcard.recent{border-color:color-mix(in srgb,var(--tabon) 35%,transparent)}
+.hcard.recent .legend{background:var(--tabon);color:#fff;border-radius:6px;padding:1px 8px;top:-10px}
+.mrecent{border-color:color-mix(in srgb,var(--tabon) 35%,transparent)}
+.mrecent .legend{background:var(--tabon);color:#fff;border-radius:6px;padding:1px 8px}

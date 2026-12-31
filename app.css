@@ -1521,3 +1521,11 @@ b.rhl,.erep b.rhl,.repbox b.rhl{display:inline!important;font-weight:700;color:v
 .hcard.recent .legend{background:var(--tabon);color:#fff;border-radius:6px;padding:1px 8px;top:-10px}
 .mrecent{border-color:color-mix(in srgb,var(--tabon) 35%,transparent)}
 .mrecent .legend{background:var(--tabon);color:#fff;border-radius:6px;padding:1px 8px}
+
+/* 0.9.58 · 「최근 읽은 곳」 이름표: 카드 왼쪽 끝에 붙인 꼬리표 (위 모서리 4px, 아래 각지게), 카드 왼쪽 위 모서리 각지게, 제목과 4px 더 띄움 */
+.hcard.recent{border-top-left-radius:0}
+.hcard.recent .legend{left:-1px;top:-11px;border-radius:4px 4px 0 0;padding:2px 9px;line-height:1.35}
+.hcard.recent .hcbody{padding-top:22px}
+.homes .hcard.recent .hcbody{padding-top:20px}
+.mrecent{position:relative;border-top-left-radius:0;margin-top:30px;padding-top:20px;overflow:visible}
+.mrecent .legend{position:absolute;left:-1px;top:-11px;border-radius:4px 4px 0 0;padding:2px 9px;line-height:1.35}
